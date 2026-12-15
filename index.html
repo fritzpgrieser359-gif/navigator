@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Navigator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b5d8a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6f8; --panel: #ffffff; --border: #dbe2e8; --text: #1a2430; --muted: #5a6876;
+    --accent: #2b5d8a; --accent-dark: #1f4566; --accent-soft: #e3edf6;
+    --warn: #b5542b; --warn-soft: #f7e7df; --amber: #9a6a00; --amber-soft: #fbf0d6;
+    --ok: #2f7a4f; --ok-soft: #e2f2e8;
+  }
+  :root:not([data-theme="light"]) {
+    @media (prefers-color-scheme: dark) {
+      --bg: #12171c; --panel: #1a2128; --border: #2b3540; --text: #e9eef3; --muted: #9aa8b5;
+      --accent: #7fb2e0; --accent-dark: #a5cbee; --accent-soft: #1f2f3f;
+      --warn: #e8957a; --warn-soft: #3a241d; --amber: #e3bb5c; --amber-soft: #33291a;
+      --ok: #7fcf9d; --ok-soft: #1c3226;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12171c; --panel: #1a2128; --border: #2b3540; --text: #e9eef3; --muted: #9aa8b5;
+    --accent: #7fb2e0; --accent-dark: #a5cbee; --accent-soft: #1f2f3f;
+    --warn: #e8957a; --warn-soft: #3a241d; --amber: #e3bb5c; --amber-soft: #33291a;
+    --ok: #7fcf9d; --ok-soft: #1c3226;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.5; font-size: 16px; }
+  h1, h2, h3, h4 { font-family: 'Newsreader', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.4em; }
+  h1 { font-size: 1.8rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.1rem; } h4 { font-size: 1rem; }
+  p { margin: 0 0 0.9em; }
+  a { color: var(--accent-dark); }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.86rem; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .brand { font-family: 'Newsreader', serif; font-weight: 600; font-size: 1.2rem; color: var(--accent-dark); display: flex; align-items: center; gap: 8px; }
+  .brand img { width: 26px; height: 26px; border-radius: 6px; }
+  .icon-btn { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 0.9rem; cursor: pointer; }
+
+  .bottomnav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-around; background: var(--panel); border-top: 1px solid var(--border); padding: 4px 2px; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .nav-btn { flex: 1; background: none; border: none; color: var(--muted); font: inherit; font-size: 0.7rem; font-weight: 500; padding: 6px 2px; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 110px; }
+  .nav-btn .ni { font-size: 1.25rem; line-height: 1.1; }
+  .nav-btn.active { color: var(--accent-dark); background: var(--accent-soft); }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 22px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .view { display: none; } .view.active { display: block; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .panel.urgent { border-color: var(--warn); }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .sec-head h2, .sec-head h3 { margin: 0; }
+
+  .big-btn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--accent); color: #fff; border: none; border-radius: 14px; padding: 18px; font: inherit; cursor: pointer; margin-bottom: 16px; }
+  .big-btn .bb-icon { font-size: 1.9rem; }
+  .big-btn .bb-title { font-family: 'Newsreader', serif; font-size: 1.35rem; font-weight: 600; display: block; }
+  .big-btn .bb-sub { font-size: 0.88rem; opacity: 0.9; }
+  :root[data-theme="dark"] .big-btn { color: #0f1a24; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .big-btn { color: #0f1a24; } }
+
+  .situations { display: grid; gap: 8px; }
+  .sit-btn { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font: inherit; color: var(--text); cursor: pointer; }
+  .sit-btn:hover { border-color: var(--accent); }
+  .sit-btn .si { font-size: 1.4rem; width: 30px; text-align: center; }
+  .sit-btn b { display: block; } .sit-btn span.sd { font-size: 0.84rem; color: var(--muted); }
+
+  label { display: block; font-size: 0.86rem; color: var(--muted); margin: 12px 0 4px; }
+  input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 1rem; }
+  input[type=checkbox] { width: auto; }
+  textarea { resize: vertical; min-height: 70px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check-row { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; color: var(--text); font-size: 0.95rem; }
+  .check-row input { margin-top: 4px; }
+
+  button.primary { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-family: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+  :root[data-theme="dark"] button.primary { color: #0f1a24; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { color: #0f1a24; } }
+  button.ghost { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 14px; font-family: inherit; cursor: pointer; font-size: 0.9rem; }
+  button.danger { background: none; border: 1px solid var(--warn); color: var(--warn); border-radius: 8px; padding: 8px 14px; font-family: inherit; cursor: pointer; font-size: 0.9rem; }
+  button.link { background: none; border: none; color: var(--accent-dark); font: inherit; font-size: 0.88rem; cursor: pointer; padding: 4px 6px; text-decoration: underline; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  .item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .item:last-child { border-bottom: none; }
+  .item .it-main { flex: 1; min-width: 0; }
+  .item .it-title { font-weight: 600; }
+  .item .it-sub { color: var(--muted); font-size: 0.86rem; }
+  .item .it-acts { display: flex; gap: 2px; flex-shrink: 0; }
+  .clickable { cursor: pointer; }
+
+  .pill { display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 2px 9px; border-radius: 20px; background: var(--accent-soft); color: var(--accent-dark); white-space: nowrap; }
+  .pill.waiting { background: var(--accent-soft); color: var(--accent-dark); }
+  .pill.action, .pill.soon { background: var(--amber-soft); color: var(--amber); }
+  .pill.denied, .pill.overdue, .pill.urgent { background: var(--warn-soft); color: var(--warn); }
+  .pill.approved, .pill.done, .pill.have, .pill.sent { background: var(--ok-soft); color: var(--ok); }
+  .pill.closed, .pill.need { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .pill.requested { background: var(--amber-soft); color: var(--amber); }
+
+  .empty { color: var(--muted); padding: 14px 0; text-align: center; font-size: 0.94rem; }
+
+  details.branch { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; }
+  details.branch > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  details.branch > summary::-webkit-details-marker { display: none; }
+  details.branch > summary .bi { font-size: 1.4rem; width: 30px; text-align: center; }
+  details.branch > summary .bt { flex: 1; font-weight: 600; }
+  details.branch > summary .bc { font-size: 0.82rem; color: var(--muted); }
+  details.branch > summary::after { content: '›'; color: var(--muted); font-size: 1.4rem; transition: transform .15s; }
+  details.branch[open] > summary::after { transform: rotate(90deg); }
+  .branch-body { padding: 0 16px 14px; }
+
+  .stages { list-style: none; padding: 0; margin: 8px 0 0; }
+  .stage { position: relative; padding: 0 0 14px 30px; }
+  .stage::before { content: ''; position: absolute; left: 9px; top: 22px; bottom: 0; width: 2px; background: var(--border); }
+  .stage:last-child::before { display: none; }
+  .stage .dot { position: absolute; left: 0; top: 3px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+  .stage.current .dot { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .stage.done .dot { border-color: var(--ok); background: var(--ok); color: #fff; }
+  .stage.denied .dot { border-color: var(--warn); background: var(--warn); color: #fff; }
+  .stage .st-name { font-weight: 600; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .stage .st-desc { color: var(--muted); font-size: 0.88rem; }
+  .stage .subs { margin: 6px 0 0; }
+  .stage .subs .check-row { margin: 4px 0; font-size: 0.9rem; }
+  .flag { display: inline-block; background: var(--amber-soft); color: var(--amber); font-size: 0.8rem; border-radius: 6px; padding: 1px 7px; margin-top: 3px; }
+
+  .seg { display: flex; gap: 4px; overflow-x: auto; margin: 4px 0 12px; padding-bottom: 2px; }
+  .seg button { flex-shrink: 0; background: var(--bg); border: 1px solid var(--border); color: var(--muted); border-radius: 20px; padding: 6px 13px; font: inherit; font-size: 0.86rem; cursor: pointer; }
+  .seg button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :root[data-theme="dark"] .seg button.active { color: #0f1a24; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button.active { color: #0f1a24; } }
+
+  .back-link { display: inline-block; margin-bottom: 12px; color: var(--muted); font-size: 0.92rem; cursor: pointer; background: none; border: none; font-family: inherit; padding: 0; }
+
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .cal-dow { font-size: 0.72rem; color: var(--muted); padding: 2px 0; }
+  .cal-day { aspect-ratio: 1 / 0.9; border-radius: 8px; font-size: 0.88rem; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: 1px solid transparent; background: none; color: var(--text); font-family: inherit; padding: 0; }
+  .cal-day.other { color: var(--muted); opacity: .45; }
+  .cal-day.today { border-color: var(--accent); font-weight: 700; }
+  .cal-day.sel { background: var(--accent-soft); }
+  .cal-day .dots { display: flex; gap: 2px; height: 6px; margin-top: 2px; }
+  .cal-day .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); display: block; }
+  .cal-day .dots i.u { background: var(--warn); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(10, 18, 26, 0.5); z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .modal-overlay[hidden] { display: none; }
+  .modal { background: var(--panel); border-radius: 14px; width: 100%; max-width: 560px; max-height: 90vh; max-height: 90dvh; overflow-y: auto; padding: 18px 18px 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+  @media (min-width: 640px) { .modal-overlay { align-items: center; } }
+  .modal h2 { margin-bottom: 6px; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; position: sticky; bottom: -14px; background: var(--panel); padding: 12px 0 4px; border-top: 1px solid var(--border); }
+  body.modal-open { overflow: hidden; }
+
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); background: var(--text); color: var(--panel); padding: 10px 18px; border-radius: 10px; font-size: 0.92rem; z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+
+  .guide-list ol { padding-left: 22px; margin: 6px 0 10px; }
+  .guide-list li { margin-bottom: 6px; }
+  .note-box { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 0.92rem; margin: 10px 0; }
+  .note-box.warn { background: var(--warn-soft); }
+  .note-box.amber { background: var(--amber-soft); }
+
+  .search-hit { padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .search-hit .kind { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+  #lock-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #lock-overlay[hidden] { display: none; }
+  .lock-box { max-width: 360px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 26px; text-align: center; }
+  .pin-input { text-align: center; font-size: 1.4rem; letter-spacing: 0.35em; margin-bottom: 10px; }
+  body.locked { overflow: hidden; }
+  #print-area { display: none; }
+  @media print {
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block !important; color: #000; font-family: Georgia, serif; font-size: 11pt; }
+    #print-area h1 { font-size: 18pt; margin: 0 0 2px; }
+    #print-area h2 { font-size: 14pt; margin: 20px 0 6px; border-bottom: 1px solid #999; padding-bottom: 3px; page-break-after: avoid; }
+    #print-area h3 { font-size: 12pt; margin: 12px 0 4px; }
+    #print-area table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
+    #print-area th, #print-area td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+    #print-area th { background: #eee; }
+    #print-area .case-block { page-break-before: always; }
+    #print-area .case-block:first-of-type { page-break-before: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><img src="icon-192.png" alt="">Navigator</div>
+  <div style="display:flex;gap:8px">
+    <button class="icon-btn" id="search-btn" aria-label="Search">🔍 Search</button>
+  </div>
+</header>
+
+<main class="container">
+  <section class="view" id="view-home"></section>
+  <section class="view" id="view-cases"></section>
+  <section class="view" id="view-docs"></section>
+  <section class="view" id="view-dir"></section>
+  <section class="view" id="view-guides"></section>
+  <section class="view" id="view-more"></section>
+</main>
+
+<nav class="bottomnav" aria-label="Main">
+  <button class="nav-btn" data-view="home"><span class="ni">🏠</span>Home</button>
+  <button class="nav-btn" data-view="cases"><span class="ni">🗂️</span>My Cases</button>
+  <button class="nav-btn" data-view="docs"><span class="ni">📄</span>Documents</button>
+  <button class="nav-btn" data-view="dir"><span class="ni">📞</span>Directory</button>
+  <button class="nav-btn" data-view="guides"><span class="ni">🧭</span>Guides</button>
+  <button class="nav-btn" data-view="more"><span class="ni">☰</span>More</button>
+</nav>
+
+<div id="modal-overlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" tabindex="-1" id="modal"></div>
+</div>
+<div id="lock-overlay" hidden>
+  <div class="lock-box">
+    <img src="icon-192.png" alt="" style="width:56px;height:56px;border-radius:12px;margin-bottom:8px">
+    <div class="brand" style="justify-content:center;margin-bottom:4px">Navigator</div>
+    <h2 id="lock-title" style="margin-bottom:6px">Enter PIN</h2>
+    <p id="lock-subtitle" class="muted small" style="margin-bottom:16px">This app is locked on this device.</p>
+    <input type="password" id="lock-pin" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN" autocomplete="off" class="pin-input">
+    <input type="password" id="lock-pin2" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Confirm PIN" autocomplete="off" class="pin-input" hidden>
+    <div id="lock-error" style="color:var(--warn);font-size:0.86rem;min-height:1.3em;margin:6px 0"></div>
+    <button type="button" class="primary" id="lock-submit" style="width:100%">Unlock</button>
+    <button type="button" class="ghost" id="lock-cancel" style="width:100%;margin-top:8px" hidden>Cancel</button>
+    <p id="lock-forgot" class="small muted" style="margin-top:16px;cursor:pointer;text-decoration:underline">Forgot PIN? Reset all app data</p>
+    <p class="muted" style="margin-top:14px;font-size:0.75rem">The PIN hides the app screen on this device. It isn't encryption: someone with deeper access to this phone's browser could still reach the stored data.</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div id="print-area"></div>
+
+<script>
+// ===== Navigator content: agencies, programs, stages, situations, documents =====
+// Process details are general US guidance. Check each against official sources before launch.
+
+const BRANCHES = [
+  { id: 'ssa',       icon: '🏛️', name: 'Social Security',       sub: 'Disability (SSDI), appeals, Ticket to Work' },
+  { id: 'medicare',  icon: '🩺', name: 'Medicare',              sub: 'Enrollment, plans, claim appeals' },
+  { id: 'medicaid',  icon: '💳', name: 'Medicaid',              sub: 'Health coverage through your state' },
+  { id: 'state',     icon: '🏢', name: 'State agencies',        sub: 'Food, cash aid, disability, work, energy, housing' },
+  { id: 'county',    icon: '🏘️', name: 'County agencies',       sub: 'General assistance, in-home care, health, rides' },
+  { id: 'insurance', icon: '🛡️', name: 'Insurance',             sub: 'Marketplace, COBRA, disability, life, denials' },
+  { id: 'legal',     icon: '⚖️', name: 'Legal',                 sub: 'Utilities, housing, discrimination, legal aid' }
+];
+
+const STAGE_FLAGS = [
+  { id: '',         label: 'Not started' },
+  { id: 'waiting',  label: 'Waiting' },
+  { id: 'action',   label: 'Action needed' },
+  { id: 'approved', label: 'Approved' },
+  { id: 'denied',   label: 'Denied' },
+  { id: 'done',     label: 'Done' }
+];
+
+const CONTACT_ROLES = ['Caseworker', 'Disability examiner', 'Representative', 'Attorney', 'Claims rep', 'Supervisor', 'Doctor', 'Office', 'Legal aid', 'Counselor', 'Insurance rep', 'Other'];
+
+const PROGRAMS = [
+  // ---------- Social Security ----------
+  { id: 'ssdi', branch: 'ssa', name: 'Social Security disability (SSDI)',
+    intro: 'Most people are denied at first and go on to reconsideration. Some are approved at a later stage without going through every step, so keep going.',
+    appealDays: 60, appealNote: 'You generally have 60 days from receiving a denial to appeal. Social Security assumes you got the letter 5 days after the date on it.',
+    stages: [
+      { n: 'Initial application', d: 'The busiest stage, with many steps, contacts and forms.', subs: [
+        ['Gathering', 'Medical records, doctors\' contacts, work history, medications'],
+        ['Filing', 'Online, by phone or at the local office; save the confirmation number'],
+        ['Field office review', 'Social Security checks the non-medical details'],
+        ['Disability Determination Services (DDS)', 'The state agency reviews the medical evidence and usually sends the Function Report and Work History forms'],
+        ['Possible exam', 'A medical exam with a Social Security doctor may be scheduled'],
+        ['Decision letter', 'If denied, a 60-day window opens to ask for reconsideration']
+      ]},
+      { n: 'Reconsideration', d: 'The first appeal after a denial. Most people go through it.', subs: [
+        ['Request it', 'Within 60 days of the denial letter, online or with the request form and the appeal disability report'],
+        ['Update evidence', 'New doctors, treatments, test results, or anything that has got worse'],
+        ['New review', 'A different examiner at the state disability office reviews the whole file'],
+        ['Possible exam', 'Another medical exam may be scheduled'],
+        ['Decision letter', 'If denied, a new 60-day window opens to request a hearing']
+      ]},
+      { n: 'Hearing before a judge', d: 'Many people get a representative at this stage.', subs: [
+        ['Request it', 'Within 60 days of the reconsideration denial'],
+        ['The wait', 'Often the longest stretch, many months'],
+        ['Notice of hearing', 'Letter with date, time and format (in person, phone or video)'],
+        ['Evidence deadline', 'New medical records generally due at least five business days before the hearing (set a reminder)'],
+        ['The hearing', 'A judge asks questions; a job expert or medical expert may testify'],
+        ['Decision letter', '']
+      ]},
+      { n: 'Appeals Council review', d: '', subs: [
+        ['Request review', 'Within 60 days of the judge\'s decision'],
+        ['Add anything new', 'Written statement or new evidence (strict about what is accepted)'],
+        ['The wait', 'Often many months'],
+        ['Outcome', 'Review denied, case decided by the Council, or sent back to a judge for a new hearing']
+      ]},
+      { n: 'Federal court', d: 'Rare.', subs: [
+        ['File a lawsuit', 'In federal district court, within 60 days of the Appeals Council\'s decision'],
+        ['Attorney', 'Most people need one at this stage'],
+        ['Court review', 'The judge reviews the existing record, usually with no new hearing'],
+        ['Outcome', 'Denial upheld, reversed, or sent back to Social Security']
+      ]}
+    ],
+    links: [['ssa.gov – Disability', 'https://www.ssa.gov/disability'], ['Call Social Security: 1-800-772-1213', 'tel:18007721213']]
+  },
+
+  // ---------- Medicare ----------
+  { id: 'medicare', branch: 'medicare', name: 'Medicare enrollment',
+    intro: 'For most people on disability there is no application: Medicare follows from Social Security disability benefits.',
+    stages: [
+      { n: 'Waiting period', d: 'Usually starts automatically after 24 months of disability benefits (exceptions, such as ALS, start right away).' },
+      { n: 'Card arrives', d: 'About three months before coverage begins.' },
+      { n: 'Part B decision', d: 'Part A is usually free; Part B has a monthly premium, so decide whether to keep it.' },
+      { n: 'Choose coverage', d: 'Original Medicare with a drug plan and maybe a supplement, or a Medicare Advantage plan.' },
+      { n: 'Yearly open enrollment', d: 'October 15 to December 7, to switch plans.', flag: 'Yearly reminder' },
+      { n: 'Help with costs', d: 'Extra Help for drugs, Medicare Savings Programs. People who also have Medicaid often qualify.' }
+    ],
+    links: [['medicare.gov', 'https://www.medicare.gov'], ['Call 1-800-MEDICARE (1-800-633-4227)', 'tel:18006334227']]
+  },
+  { id: 'medicare-appeal', branch: 'medicare', name: 'Medicare claim appeal',
+    intro: 'Original Medicare has five levels. Medicare Advantage and drug plans: appeal to the plan first, usually within 65 days, with fast-track options when health is at risk. Hospital discharges have a quick same-day appeal.',
+    appealDays: 120, appealNote: 'Redetermination: within 120 days of the Medicare Summary Notice.',
+    stages: [
+      { n: 'Redetermination', d: 'Ask the Medicare contractor to review, within 120 days of the Medicare Summary Notice.' },
+      { n: 'Reconsideration', d: 'Independent contractor review, within 180 days.' },
+      { n: 'Hearing', d: 'Before a judge, within 60 days, if the disputed amount meets a minimum.' },
+      { n: 'Medicare Appeals Council', d: 'Within 60 days.' },
+      { n: 'Federal court', d: 'Within 60 days, with a minimum amount.' }
+    ],
+    links: [['medicare.gov – Appeals', 'https://www.medicare.gov/providers-services/claims-appeals-complaints/appeals']]
+  },
+
+  // ---------- Medicaid ----------
+  { id: 'medicaid', branch: 'medicaid', name: 'Medicaid',
+    intro: 'Federal rules set the framework; each state sets its program name, agency, website and exact deadlines.',
+    appealDays: 90, appealNote: 'Your state sets the fair hearing window (up to 90 days). Check your notice for the exact date. To keep benefits during an appeal you often must ask much sooner.',
+    stages: [
+      { n: 'Apply', d: 'Online, by phone, by mail or in person with the state or county agency.' },
+      { n: 'Agency review', d: 'Income, household and residency checked.' },
+      { n: 'Requests for information', d: 'A letter asking for documents, with a deadline.', flag: 'Set a reminder' },
+      { n: 'Decision notice', d: 'Generally within 45 days, or 90 days if based on disability.' },
+      { n: 'If denied', d: 'Request a fair hearing (window set by the state, up to 90 days).' },
+      { n: 'Annual renewal', d: 'A yearly renewal packet; missing it can end coverage.', flag: 'Key reminder' }
+    ],
+    extra: 'Medicaid also offers free rides to medical appointments, a separate benefit through your Medicaid plan.',
+    links: [['medicaid.gov – your state', 'https://www.medicaid.gov/about-us/where-can-people-get-help-medicaid-chip']]
+  },
+
+  // ---------- State ----------
+  { id: 'snap', branch: 'state', name: 'Food assistance (SNAP)',
+    stages: [
+      { n: 'Apply', d: 'Through the state agency, online, by phone or in person. A basic form with name and address starts the clock.' },
+      { n: 'Interview', d: 'Usually by phone. Missing it is a common reason for denial.', flag: 'Key reminder' },
+      { n: 'Documents', d: 'Proof of income, rent, utilities and medical costs. People with disabilities can often deduct medical expenses.' },
+      { n: 'Decision', d: 'Within 30 days; expedited benefits within about 7 days for very low income.' },
+      { n: 'EBT card', d: 'Benefits arrive on a card each month.' },
+      { n: 'Recertification', d: 'Periodic renewal; households with a disabled member often renew less often.' }
+    ],
+    links: [['Find your state SNAP office', 'https://www.fns.usda.gov/snap/state-directory']]
+  },
+  { id: 'tanf', branch: 'state', name: 'Cash aid (TANF)',
+    stages: [
+      { n: 'Check eligibility', d: 'Mainly families with children, or pregnant people.' },
+      { n: 'Apply', d: 'Usually at the county or state social services office.' },
+      { n: 'Interview and documents', d: 'Proof of income, household members, children\'s details.' },
+      { n: 'Work requirements', d: 'Most adults must work or join job programs.', flag: 'Disability or serious illness can often qualify for an exemption' },
+      { n: 'Decision', d: 'Usually within 30 to 45 days.' },
+      { n: 'Time limits and renewals', d: 'Generally a lifetime limit of about five years, plus regular renewals.' }
+    ]
+  },
+  { id: 'sdi', branch: 'state', name: 'State disability insurance',
+    intro: 'Only some states have it (California, New York, New Jersey, Rhode Island, Hawaii); several more have paid medical leave programs. Often a bridge while a Social Security claim is pending.',
+    stages: [
+      { n: 'Check your state', d: 'See whether your state has a program (shown below).' },
+      { n: 'File quickly', d: 'Short window after stopping work (49 days in California).', flag: 'Deadline' },
+      { n: 'Doctor\'s certification', d: 'Doctor confirms you can\'t work.' },
+      { n: 'Waiting period', d: 'Usually about a week before payments start.' },
+      { n: 'Payments', d: 'Partial wage replacement for a limited time (up to a year in California).' },
+      { n: 'Extensions', d: 'Doctor sends updates to continue payments.' }
+    ]
+  },
+  { id: 'vr', branch: 'state', name: 'Vocational rehabilitation',
+    intro: 'Every state has a vocational rehab agency to help people with disabilities get back to work or stay working.',
+    stages: [
+      { n: 'Apply', d: 'Contact the state agency, online or by phone.' },
+      { n: 'Eligibility decision', d: 'Generally within 60 days.' },
+      { n: 'Assessment', d: 'A counselor reviews skills, limits and goals.' },
+      { n: 'Work plan', d: 'A written employment plan made together.' },
+      { n: 'Services', d: 'Training, school, equipment, job coaching, job search help.' },
+      { n: 'Using your Ticket', d: 'People on Social Security disability can use Ticket to Work here.' },
+      { n: 'Case closed', d: 'After holding a job for about 90 days.' }
+    ],
+    links: [['Ticket to Work', 'https://choosework.ssa.gov']]
+  },
+  { id: 'liheap', branch: 'state', name: 'Energy assistance (LIHEAP)',
+    stages: [
+      { n: 'Find your local office', d: 'Usually a community action agency or the state.' },
+      { n: 'Apply early', d: 'Limited funding, often first come, first served.', flag: 'Reminder when the season opens' },
+      { n: 'Documents', d: 'Recent utility bills, proof of income, ID.' },
+      { n: 'Priority', d: 'Households with a disabled or elderly member are often prioritized.' },
+      { n: 'Payment', d: 'Usually sent directly to the utility company.' },
+      { n: 'Crisis help', d: 'Faster emergency help after a shutoff notice.' },
+      { n: 'Reapply each year', d: '' }
+    ]
+  },
+  { id: 'housing', branch: 'state', name: 'Housing assistance',
+    intro: 'Runs through the local public housing authority (vouchers and public housing).',
+    stages: [
+      { n: 'Get on the waiting list', d: 'Lists often open only for short windows.', flag: 'Watch for openings' },
+      { n: 'Stay on the list', d: 'Keep the address current and answer every letter, or risk being dropped.' },
+      { n: 'Preferences', d: 'Some areas prioritize people with disabilities.' },
+      { n: 'Eligibility interview', d: 'Documents on income, household and ID.' },
+      { n: 'Voucher issued', d: 'Limited time to find a place, often around 60 days.' },
+      { n: 'Inspection and lease', d: 'The unit must pass inspection before move-in.' },
+      { n: 'Annual recertification', d: '' }
+    ]
+  },
+
+  // ---------- County ----------
+  { id: 'ga', branch: 'county', name: 'General assistance',
+    intro: 'Rules vary widely by county.',
+    stages: [
+      { n: 'Apply', d: 'At the county social services office.' },
+      { n: 'Eligibility', d: 'Usually adults without children with little or no income.' },
+      { n: 'Apply for disability too', d: 'Often required if unable to work; Social Security back pay may repay the county.' },
+      { n: 'Work requirements', d: 'Often waived with a doctor\'s statement.' },
+      { n: 'Payments', d: 'Usually a small monthly amount.' },
+      { n: 'Renewals', d: 'Can be fairly frequent.' }
+    ]
+  },
+  { id: 'ihss', branch: 'county', name: 'In-home care services',
+    intro: 'Usually funded through Medicaid and run by the county.',
+    stages: [
+      { n: 'Apply', d: 'Through county social services; Medicaid usually required first.' },
+      { n: 'Doctor\'s form', d: 'Doctor confirms the need for help at home.' },
+      { n: 'Home visit', d: 'A social worker assesses daily needs.' },
+      { n: 'Hours approved', d: 'County sets monthly care hours.' },
+      { n: 'Choose a caregiver', d: 'Often a family member or friend can be hired.' },
+      { n: 'Caregiver enrollment', d: 'Orientation, background check, timesheets.' },
+      { n: 'Yearly reassessment', d: '' }
+    ]
+  },
+  { id: 'countyhealth', branch: 'county', name: 'County health program',
+    intro: 'For people without insurance or who fall through the gaps; varies widely.',
+    stages: [
+      { n: 'Screening first', d: 'County checks eligibility for Medicaid or a marketplace plan.' },
+      { n: 'Apply', d: 'At a county health office or clinic.' },
+      { n: 'Documents', d: 'Proof of income, residency, ID.' },
+      { n: 'Enrollment', d: 'Card issued and clinic assigned.' },
+      { n: 'Costs', d: 'Often free or sliding scale by income.' },
+      { n: 'Renewal', d: 'Frequently every 6 to 12 months.' }
+    ]
+  },
+  { id: 'adrc', branch: 'county', name: 'Aging and disability resource center',
+    intro: 'A free front door to other programs, not something you apply for. A good first call if you\'re not sure where to start.',
+    stages: [
+      { n: 'Call or walk in', d: 'No application, free help.' },
+      { n: 'Options counseling', d: 'Review of your situation and what you may qualify for.' },
+      { n: 'Referrals', d: 'Meal delivery, caregiver support, home modifications.' },
+      { n: 'Help applying', d: 'Assistance with forms for other programs.' },
+      { n: 'Medicare counseling', d: 'Many offer free help choosing a Medicare plan.' },
+      { n: 'Follow-up', d: 'Check back on referrals.' }
+    ],
+    links: [['Eldercare Locator: 1-800-677-1116', 'tel:18006771116']]
+  },
+  { id: 'paratransit', branch: 'county', name: 'Paratransit and medical rides',
+    intro: 'Door-to-door rides through the local transit agency. Medicaid also offers free rides to medical appointments through your Medicaid plan.',
+    stages: [
+      { n: 'Apply', d: 'Form from the transit agency.' },
+      { n: 'Medical verification', d: 'Doctor confirms regular transit can\'t be used.' },
+      { n: 'Assessment', d: 'Some areas do an in-person check.' },
+      { n: 'Decision', d: 'Generally within 21 days.' },
+      { n: 'Book rides', d: 'Usually the day before (save them as reminders).' },
+      { n: 'Recertify', d: 'Every few years.' }
+    ]
+  },
+
+  // ---------- Insurance ----------
+  { id: 'marketplace', branch: 'insurance', name: 'Marketplace health plan',
+    intro: 'People who qualify for Medicaid are usually directed there instead.',
+    stages: [
+      { n: 'When to apply', d: 'Open enrollment starting November 1 each year, or within 60 days of a life event such as losing job coverage.' },
+      { n: 'Apply', d: 'On healthcare.gov or your state\'s exchange, with an income estimate.' },
+      { n: 'Financial help', d: 'A tax credit may lower the monthly premium.' },
+      { n: 'Choose a plan', d: 'Check that your doctors and medications are covered.' },
+      { n: 'Pay the first premium', d: 'Coverage starts only after payment.' },
+      { n: 'Report changes', d: 'Update income so financial help stays accurate.' },
+      { n: 'Renew each year', d: '' }
+    ],
+    links: [['healthcare.gov', 'https://www.healthcare.gov']]
+  },
+  { id: 'cobra', branch: 'insurance', name: 'Job-based coverage and COBRA',
+    stages: [
+      { n: 'Election notice', d: 'The plan sends a letter on COBRA rights after leaving the job.' },
+      { n: 'Decide', d: 'Usually 60 days to sign up; coverage is backdated to the day it was lost.', flag: 'Deadline' },
+      { n: 'First payment', d: 'Due within 45 days of signing up; the full premium is paid by you.' },
+      { n: 'How long it lasts', d: 'Usually 18 months.' },
+      { n: 'Disability extension', d: 'Often up to 29 months if Social Security finds you disabled.', flag: 'Tell the plan within 60 days' },
+      { n: 'Compare options', d: 'Losing job coverage also opens a marketplace window that may cost less.' }
+    ]
+  },
+  { id: 'privdis', branch: 'insurance', name: 'Private disability insurance',
+    intro: 'Usually through an employer, short-term or long-term.',
+    appealDays: 180, appealNote: 'Usually 180 days to appeal to the insurer before going to court. Check your denial letter.',
+    stages: [
+      { n: 'File a claim', d: 'With the insurer; your doctor and employer each complete a form.' },
+      { n: 'Waiting period', d: 'Often a week or two (short-term) or three to six months (long-term).' },
+      { n: 'Decision', d: '' },
+      { n: 'Ongoing proof', d: 'Regular requests for updated medical records.' },
+      { n: 'The two-year shift', d: 'Many long-term policies move from "own job" to "any job" after about 24 months; many claims end here.', flag: 'Plan ahead' },
+      { n: 'Social Security tie-in', d: 'Most policies require applying for Social Security disability, reduce payments by that amount, and may claim part of the back pay.' },
+      { n: 'Appeals', d: 'Usually a 180-day window to appeal to the insurer before going to court.' }
+    ]
+  },
+  { id: 'life', branch: 'insurance', name: 'Life insurance',
+    stages: [
+      { n: 'Review policies', d: 'Work-based and individual.' },
+      { n: 'Waiver of premium', d: 'Many policies stop premiums during disability, but it must be claimed.' },
+      { n: 'Keep work coverage', d: 'Usually about 31 days after leaving a job to convert or carry group life insurance.', flag: 'Key deadline' },
+      { n: 'Accelerated benefits', d: 'Some policies pay part of the benefit early during a terminal or serious illness.' },
+      { n: 'Update beneficiaries', d: '' },
+      { n: 'Selling a policy', d: 'Possible, but get advice first since it can affect other benefits.' }
+    ]
+  },
+  { id: 'priorauth', branch: 'insurance', name: 'Prior authorization or claim denial',
+    intro: 'Medicare and Medicaid appeals are in their own sections.',
+    appealDays: 180, appealNote: 'Most health plans allow 180 days for an internal appeal. Check your explanation of benefits.',
+    stages: [
+      { n: 'Prior authorization', d: 'The doctor asks the plan to approve treatment first; urgent requests are often decided within about 72 hours.' },
+      { n: 'Check the explanation of benefits', d: 'The denial reason; sometimes a billing or coding error the doctor\'s office can fix.' },
+      { n: 'Internal appeal', d: 'Ask the plan to reconsider; 180 days for most health plans.' },
+      { n: 'External review', d: 'An independent reviewer decides, and the plan must follow it.' },
+      { n: 'Urgent cases', d: 'A faster track for both appeals.' },
+      { n: 'Complaint', d: 'To the state insurance department.' }
+    ]
+  },
+
+  // ---------- Legal ----------
+  { id: 'utility', branch: 'legal', name: 'Utility dispute',
+    stages: [
+      { n: 'Contact the utility', d: 'Log every call (who, what was said); ask for important things in writing.' },
+      { n: 'Escalate', d: 'Ask for a supervisor or the utility\'s formal dispute process.' },
+      { n: 'Medical protections', d: 'In many states a doctor can certify a health need for power or heat, which can block a shutoff (California also has Medical Baseline).' },
+      { n: 'Informal complaint', d: 'To the state public utilities commission (CPUC in California).' },
+      { n: 'Keep paying the undisputed amount', d: 'In many states this protects against shutoff while a complaint is open.' },
+      { n: 'Formal complaint or legal aid', d: 'If the informal route fails.' }
+    ]
+  },
+  { id: 'tenant', branch: 'legal', name: 'Housing or tenant problem',
+    stages: [
+      { n: 'Repairs', d: 'Request in writing, keep copies and dated photos; local code enforcement can inspect.' },
+      { n: 'Accommodation requests', d: 'Under fair housing law, people with disabilities can request reasonable changes (ground-floor unit, service animal, more time to pay), in writing.' },
+      { n: 'Eviction notices', d: 'Response deadlines are often only days.', flag: 'Act immediately – contact legal aid' },
+      { n: 'Retaliation', d: 'In most places landlords can\'t punish tenants for complaints or repair requests.' },
+      { n: 'Discrimination complaints', d: 'To HUD or the state fair housing agency, usually within a year.' },
+      { n: 'Rent help', d: 'Emergency rental assistance; see Housing assistance under State agencies.' }
+    ]
+  },
+  { id: 'discrim', branch: 'legal', name: 'Disability discrimination',
+    stages: [
+      { n: 'Workplace accommodations', d: 'Flexible schedule or treatment time off, requested in writing, often with a doctor\'s note.' },
+      { n: 'Medical leave', d: 'At larger employers, family and medical leave can give up to 12 weeks off with job protection.' },
+      { n: 'Document incidents', d: 'Dates, what happened, who was present.' },
+      { n: 'Report internally', d: 'To HR, in writing.' },
+      { n: 'File a charge', d: 'With the EEOC, usually within 180 days (often 300 days in states with their own agency, such as California).', flag: 'Key deadline' },
+      { n: 'Right to sue', d: 'The agency issues a letter before court.' },
+      { n: 'Outside work', d: 'Discrimination by businesses or public services can be reported to the Department of Justice.' }
+    ],
+    links: [['EEOC', 'https://www.eeoc.gov'], ['ADA.gov – file a complaint', 'https://www.ada.gov']]
+  },
+  { id: 'legalaid', branch: 'legal', name: 'Finding free legal aid',
+    stages: [
+      { n: 'Check eligibility', d: 'Usually income-based; many prioritize people with disabilities, seniors or people on benefits.' },
+      { n: 'Find the local office', d: 'lawhelp.org lists offices by state; 211 offers referrals in many areas.' },
+      { n: 'Intake call', d: 'Questions on income, the problem and deadlines; have your notes and timeline ready (use Case file export).' },
+      { n: 'Bring documents', d: 'Letters, bills, notices and the case log.' },
+      { n: 'Other free options', d: 'Law school clinics, bar association referral services, disability rights groups.' },
+      { n: 'If they can\'t take the case', d: 'Ask for a referral or limited help, such as advice or a letter.' }
+    ],
+    links: [['lawhelp.org', 'https://www.lawhelp.org'], ['Call 211', 'tel:211']]
+  },
+  { id: 'rep', branch: 'legal', name: 'Representative for a benefits appeal',
+    stages: [
+      { n: 'When to get one', d: 'Often at the hearing stage, though earlier is possible.' },
+      { n: 'Who can represent', d: 'An attorney or a Social Security-approved non-attorney representative.' },
+      { n: 'Payment', d: 'For Social Security disability, usually only if the case is won; generally a quarter of back pay up to a set cap, nothing upfront.' },
+      { n: 'Make it official', d: 'Sign the appointment of representative form, filed with Social Security.' },
+      { n: 'Share the file', d: 'Log, documents and deadlines (use Case file export).' },
+      { n: 'Stay in touch', d: 'Log every update like any other contact.' }
+    ]
+  }
+];
+
+// Guides that are information only (no case of their own)
+const EXTRA_GUIDES = [
+  { branch: 'ssa', name: 'Ticket to Work', text: 'A free Social Security program for people on disability who want to try working. You use your Ticket with your state\'s vocational rehab agency or an approved employment network. Track it as a step inside a Vocational rehabilitation case (State agencies).', links: [['choosework.ssa.gov', 'https://choosework.ssa.gov'], ['Ticket to Work Help Line: 1-866-968-7842', 'tel:18669687842']] }
+];
+
+const DOC_TEMPLATE = [
+  ['Identity', ['Photo ID', 'Social Security card', 'Birth certificate', 'Proof of citizenship or residency status']],
+  ['Address', ['Lease, mortgage statement or utility bill']],
+  ['Income', ['Pay stubs', 'Tax returns', 'Benefit award letters', 'Bank statements']],
+  ['Medical', ['Diagnosis records', 'Doctors\' and clinics\' contacts', 'Test results', 'Medication list', 'Hospital stays']],
+  ['Work history', ['Employers and dates for recent years', 'Job duties']],
+  ['Housing costs', ['Rent', 'Utilities', 'Other monthly bills']],
+  ['Insurance', ['Insurance cards', 'Policy documents', 'COBRA notices']],
+  ['Household', ['Household members\' details', 'Children\'s birth certificates']],
+  ['Letters from agencies', []],
+  ['Legal', ['Appointment of representative form', 'Complaint numbers']]
+];
+const DOC_STATUSES = [['need', 'Need it'], ['have', 'Have it'], ['requested', 'Requested'], ['sent', 'Sent']];
+
+const STARTER_DIRECTORY = [
+  { name: 'Social Security', role: 'Office', phone: '1-800-772-1213', website: 'https://www.ssa.gov', note: 'Disability, benefits, appeals' },
+  { name: 'Medicare', role: 'Office', phone: '1-800-633-4227', website: 'https://www.medicare.gov', note: '1-800-MEDICARE' },
+  { name: 'Eldercare Locator (find your aging and disability resource center)', role: 'Office', phone: '1-800-677-1116', website: 'https://eldercare.acl.gov', note: 'A good first call if you\'re not sure where to start' },
+  { name: '211 – local help and referrals', role: 'Office', phone: '211', website: 'https://www.211.org', note: 'Food, housing, utilities, legal referrals' },
+  { name: 'LawHelp.org – free legal aid by state', role: 'Legal aid', phone: '', website: 'https://www.lawhelp.org', note: '' },
+  { name: 'HealthCare.gov – marketplace plans', role: 'Office', phone: '1-800-318-2596', website: 'https://www.healthcare.gov', note: '' },
+  { name: 'EEOC – job discrimination', role: 'Office', phone: '1-800-669-4000', website: 'https://www.eeoc.gov', note: '' },
+  { name: 'Ticket to Work Help Line', role: 'Office', phone: '1-866-968-7842', website: 'https://choosework.ssa.gov', note: '' }
+];
+
+const STATES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming' };
+
+// Per-state names. Still to research and verify before launch (see design doc).
+const STATE_INFO = {
+  CA: { medicaid: 'Medi-Cal', medicaidAgency: 'your county social services office', snap: 'CalFresh', exchange: 'Covered California', sdi: 'State Disability Insurance (SDI), through EDD', ihss: 'IHSS (In-Home Supportive Services)', puc: 'California Public Utilities Commission (CPUC)' },
+  AZ: { medicaid: 'AHCCCS' }, CO: { medicaid: 'Health First Colorado' }, CT: { medicaid: 'HUSKY Health' },
+  HI: { medicaid: 'Med-QUEST', sdi: 'Temporary Disability Insurance (TDI)' }, KS: { medicaid: 'KanCare' },
+  ME: { medicaid: 'MaineCare' }, MA: { medicaid: 'MassHealth' }, MO: { medicaid: 'MO HealthNet' },
+  NJ: { medicaid: 'NJ FamilyCare', sdi: 'Temporary Disability Insurance (TDI)' }, NY: { sdi: 'Disability Benefits (DBL)' },
+  OK: { medicaid: 'SoonerCare' }, OR: { medicaid: 'Oregon Health Plan' }, RI: { sdi: 'Temporary Disability Insurance (TDI)' },
+  TN: { medicaid: 'TennCare' }, VA: { medicaid: 'Cardinal Care' }, WA: { medicaid: 'Apple Health', snap: 'Basic Food' },
+  WI: { snap: 'FoodShare' }, VT: { medicaid: 'Green Mountain Care' }, LA: { medicaid: 'Healthy Louisiana' }
+};
+const PAID_LEAVE_STATES = ['WA', 'OR', 'CO', 'MA', 'CT', 'MN', 'ME', 'DE', 'MD'];
+
+</script>
+<script>
+// ===== Navigator app =====
+const STORE_KEY = 'navigator-data-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => isoDate(new Date());
+const parseDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return isoDate(d); };
+const daysUntil = s => Math.round((parseDate(s) - parseDate(today())) / 86400000);
+const fmtDate = s => s ? parseDate(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ((h % 12) || 12) + ':' + pad(m) + (h < 12 ? ' AM' : ' PM'); };
+const telHref = p => 'tel:' + String(p).replace(/[^0-9+]/g, '');
+
+// ---------- data ----------
+function freshDB() {
+  const docs = [];
+  DOC_TEMPLATE.forEach(([cat, items]) => items.forEach(name => docs.push({ id: uid(), category: cat, name, status: 'need', caseIds: [], due: '', notes: '', files: [] })));
+  return { v: 1, settings: { state: '', name: '', theme: 'auto', alerts: false, lastNotify: '', starter: {}, setupDone: false }, cases: [], log: [], contacts: [], docs, reminders: [], notes: [] };
+}
+let DB;
+try { DB = JSON.parse(localStorage.getItem(STORE_KEY)) || freshDB(); } catch (e) { DB = freshDB(); }
+['cases', 'log', 'contacts', 'docs', 'reminders', 'notes'].forEach(k => DB[k] = DB[k] || []);
+DB.settings = Object.assign(freshDB().settings, DB.settings || {});
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  catch (e) { toast('Could not save – phone storage may be full'); }
+}
+
+const ui = { view: 'home', caseId: null, caseTab: 'steps', logStage: 'all', guideId: null, morePage: null, calMonth: null, calSel: today(), docFilter: 'all', dirQuery: '' };
+
+// ---------- lookups ----------
+const prog = id => PROGRAMS.find(p => p.id === id);
+const branch = id => BRANCHES.find(b => b.id === id);
+const getCase = id => DB.cases.find(c => c.id === id);
+const stateInfo = () => STATE_INFO[DB.settings.state] || {};
+function progLabel(p) {
+  const si = stateInfo();
+  if (p.id === 'medicaid' && si.medicaid) return 'Medicaid (' + si.medicaid + ')';
+  if (p.id === 'snap' && si.snap) return 'Food assistance (' + si.snap + ')';
+  if (p.id === 'ihss' && si.ihss) return 'In-home care (' + si.ihss + ')';
+  return p.name;
+}
+function branchLabel(b) {
+  if (b.id === 'medicaid' && stateInfo().medicaid) return 'Medicaid (' + stateInfo().medicaid + ')';
+  return b.name;
+}
+function caseTitle(c) { return c.title || progLabel(prog(c.program)); }
+function stageNames(c) { const p = prog(c.program); return p ? p.stages.map(s => s.n) : []; }
+
+// ---------- toast / modal ----------
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function openModal(html) {
+  $('#modal').innerHTML = html;
+  $('#modal-overlay').hidden = false;
+  document.body.classList.add('modal-open');
+  $('#modal').scrollTop = 0;
+  const first = $('#modal').querySelector('input:not([type=checkbox]),textarea,select');
+  if (first && window.innerWidth > 700) first.focus();
+}
+function closeModal() { $('#modal-overlay').hidden = true; document.body.classList.remove('modal-open'); $('#modal').innerHTML = ''; }
+$('#modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal-overlay').hidden) closeModal(); });
+
+// Generic form. fields: {k,label,type,value,options:[[v,label]],req,help,ph}
+let FORM = null;
+function formModal(opts) {
+  FORM = opts;
+  const f = opts.fields.map(fieldHTML).join('');
+  openModal(`<h2>${esc(opts.title)}</h2>${opts.intro ? `<p class="muted small">${opts.intro}</p>` : ''}
+    <form id="gform" onsubmit="event.preventDefault();submitForm()">${f}
+    <div class="modal-actions"><button class="primary" type="submit">${esc(opts.saveLabel || 'Save')}</button>
+    <button class="ghost" type="button" onclick="closeModal()">Cancel</button>
+    ${opts.onDelete ? '<button class="danger" type="button" style="margin-left:auto" onclick="deleteFromForm()">Delete</button>' : ''}</div></form>`);
+}
+function fieldHTML(fd) {
+  const id = 'f_' + fd.k, v = fd.value == null ? '' : fd.value;
+  const help = fd.help ? `<div class="muted small" style="margin-top:3px">${fd.help}</div>` : '';
+  if (fd.type === 'html') return fd.html;
+  if (fd.type === 'checkbox') return `<label class="check-row"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> <span>${esc(fd.label)}</span></label>${help}`;
+  if (fd.type === 'checks') return `<label>${esc(fd.label)}</label>` + (fd.options.length ? fd.options.map(([ov, ol]) => `<label class="check-row"><input type="checkbox" name="${id}" value="${esc(ov)}" ${(v || []).includes(ov) ? 'checked' : ''}> <span>${esc(ol)}</span></label>`).join('') : '<div class="muted small">None yet</div>') + help;
+  let input;
+  if (fd.type === 'textarea') input = `<textarea id="${id}" placeholder="${esc(fd.ph || '')}">${esc(v)}</textarea>`;
+  else if (fd.type === 'select') input = `<select id="${id}" ${fd.onchange ? `onchange="${fd.onchange}"` : ''}>${fd.options.map(([ov, ol]) => ov === '__group' ? `<optgroup label="${esc(ol)}">` : `<option value="${esc(ov)}" ${String(ov) === String(v) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
+  else input = `<input id="${id}" type="${fd.type || 'text'}" value="${esc(v)}" placeholder="${esc(fd.ph || '')}" ${fd.req ? 'required' : ''}>`;
+  return `<div ${fd.wrapId ? `id="${fd.wrapId}"` : ''}><label for="${id}">${esc(fd.label)}${fd.req ? ' *' : ''}</label>${input}${help}</div>`;
+}
+function readForm() {
+  const out = {};
+  FORM.fields.forEach(fd => {
+    if (fd.type === 'html') return;
+    if (fd.type === 'checkbox') out[fd.k] = $('#f_' + fd.k).checked;
+    else if (fd.type === 'checks') out[fd.k] = [...document.querySelectorAll(`input[name="f_${fd.k}"]:checked`)].map(i => i.value);
+    else { const el = $('#f_' + fd.k); out[fd.k] = el ? el.value.trim() : ''; }
+  });
+  return out;
+}
+function submitForm() {
+  const v = readForm();
+  for (const fd of FORM.fields) if (fd.req && !v[fd.k]) { toast('Please fill in: ' + fd.label); return; }
+  const keepOpen = FORM.onSave(v);
+  if (keepOpen !== true) { closeModal(); save(); render(); }
+}
+function deleteFromForm() {
+  if (!confirm('Delete this? This can\'t be undone.')) return;
+  FORM.onDelete(); closeModal(); save(); render();
+}
+
+// Case picker options. newPrograms: program ids that can be started from here.
+function caseOptions(newPrograms, includeNone) {
+  const opts = [];
+  if (includeNone) opts.push(['', '— Not tied to a case —']);
+  const open = DB.cases.filter(c => c.status !== 'closed');
+  if (open.length) { opts.push(['__group', 'My cases']); open.forEach(c => opts.push([c.id, caseTitle(c)])); }
+  if (newPrograms && newPrograms.length) { opts.push(['__group', 'Start a new case']); newPrograms.forEach(pid => opts.push(['new:' + pid, '+ New: ' + progLabel(prog(pid))])); }
+  return opts;
+}
+function resolveCase(val, extra) {
+  if (!val) return '';
+  if (val.startsWith('new:')) { const c = newCase(val.slice(4), extra || {}); return c.id; }
+  return val;
+}
+function newCase(pid, extra) {
+  const c = Object.assign({ id: uid(), program: pid, title: '', caseNumber: '', applied: '', status: 'open', current: 0, flags: {}, subs: {}, notes: '', created: today() }, extra);
+  DB.cases.push(c); return c;
+}
+
+// ---------- reminders ----------
+function openReminders() { return DB.reminders.filter(r => !r.done).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))); }
+function dueTag(r) {
+  const n = daysUntil(r.date);
+  if (n < 0) return `<span class="pill overdue">${-n} day${n === -1 ? '' : 's'} overdue</span>`;
+  if (n === 0) return '<span class="pill urgent">Today</span>';
+  if (n === 1) return '<span class="pill soon">Tomorrow</span>';
+  if (n <= 7) return `<span class="pill soon">In ${n} days</span>`;
+  return `<span class="pill">In ${n} days</span>`;
+}
+const KIND_ICON = { deadline: '⏳', appointment: '📅', task: '✅', renewal: '🔁' };
+function reminderItem(r, showCase = true) {
+  const c = r.caseId && getCase(r.caseId);
+  return `<div class="item"><input type="checkbox" style="margin-top:5px" title="Mark done" onchange="toggleReminder('${r.id}')" ${r.done ? 'checked' : ''}>
+    <div class="it-main clickable" onclick="editReminder('${r.id}')"><div class="it-title">${KIND_ICON[r.kind] || '•'} ${esc(r.title)} ${r.urgent ? '<span class="pill urgent">Urgent</span>' : ''}</div>
+    <div class="it-sub">${fmtDate(r.date)}${r.time ? ' · ' + fmtTime(r.time) : ''}${showCase && c ? ' · ' + esc(caseTitle(c)) : ''}</div></div>
+    <div>${r.done ? '<span class="pill done">Done</span>' : dueTag(r)}</div></div>`;
+}
+function toggleReminder(id) { const r = DB.reminders.find(x => x.id === id); r.done = !r.done; save(); toast(r.done ? 'Marked done' : 'Marked not done'); render(); }
+function addReminder(r) { const x = Object.assign({ id: uid(), kind: 'task', time: '', caseId: '', done: false, urgent: false, notes: '' }, r); DB.reminders.push(x); return x; }
+function editReminder(id, preset) {
+  const r = id ? DB.reminders.find(x => x.id === id) : Object.assign({ kind: 'task', date: ui.calSel || today() }, preset || {});
+  formModal({
+    title: id ? 'Edit reminder' : 'Add a reminder',
+    fields: [
+      { k: 'title', label: 'What', value: r.title, req: true, ph: 'e.g. Send pay stubs to county' },
+      { k: 'kind', label: 'Type', type: 'select', value: r.kind, options: [['deadline', 'Deadline'], ['appointment', 'Appointment or interview'], ['task', 'Task or follow-up'], ['renewal', 'Renewal']] },
+      { type: 'html', html: '<div class="field-row">' },
+      { k: 'date', label: 'Date', type: 'date', value: r.date, req: true },
+      { k: 'time', label: 'Time (optional)', type: 'time', value: r.time },
+      { type: 'html', html: '</div>' },
+      { k: 'caseId', label: 'Case', type: 'select', value: r.caseId || '', options: caseOptions(null, true) },
+      { k: 'urgent', label: 'Mark as urgent', type: 'checkbox', value: r.urgent },
+      { k: 'notes', label: 'Notes', type: 'textarea', value: r.notes }
+    ],
+    onSave: v => { if (id) Object.assign(r, v); else addReminder(v); toast('Reminder saved'); },
+    onDelete: id ? () => { DB.reminders = DB.reminders.filter(x => x.id !== id); } : null
+  });
+}
+
+// ---------- navigation ----------
+function show(view) {
+  ui.view = view;
+  if (view !== 'cases') ui.caseId = null;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+  render(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => { ui.guideId = null; ui.morePage = null; ui.caseId = null; show(b.dataset.view); }));
+function render() {
+  const fn = { home: renderHome, cases: renderCases, docs: renderDocs, dir: renderDir, guides: renderGuides, more: renderMore }[ui.view];
+  $('#view-' + ui.view).innerHTML = fn();
+}
+function openCase(id, tab) { ui.caseId = id; ui.caseTab = tab || 'steps'; ui.logStage = 'all'; show('cases'); }
+function openGuide(id) { ui.guideId = id; show('guides'); }
+
+// ================= HOME =================
+function renderHome() {
+  const name = DB.settings.name ? ', ' + esc(DB.settings.name.split(' ')[0]) : '';
+  const rem = openReminders();
+  const soon = rem.filter(r => daysUntil(r.date) <= 3 || (r.urgent && daysUntil(r.date) <= 14));
+  const upcoming = rem.filter(r => !soon.includes(r) && (daysUntil(r.date) <= 60 || r.urgent));
+  let h = `<h1>Hello${name}</h1><p class="muted">One place for every agency, letter, call and deadline.</p>`;
+  if (!DB.settings.setupDone) h += `<div class="panel"><h3>Welcome to Navigator</h3><p class="small">Pick your state so the app can use your local program names. Everything you enter stays on this phone.</p><button class="primary" onclick="setupModal()">Get set up</button></div>`;
+  h += `<button class="big-btn" onclick="whatHappened()"><span class="bb-icon">❗</span><span><span class="bb-title">What just happened?</span><span class="bb-sub">Got a letter, a call, a denial, a notice? Start here.</span></span></button>`;
+  if (soon.length) h += `<div class="panel urgent"><div class="sec-head"><h3>⚠️ Needs attention</h3></div>${soon.map(r => reminderItem(r)).join('')}</div>`;
+  h += `<div class="panel"><div class="sec-head"><h3>Coming up</h3><button class="link" onclick="editReminder()">+ Add</button></div>
+    ${upcoming.length ? upcoming.map(r => reminderItem(r)).join('') : `<div class="empty">${soon.length ? 'Nothing else in the next 60 days.' : 'No deadlines yet. They\'ll show up here as you add cases and reminders.'}</div>`}</div>`;
+  h += renderCalendar();
+  if (!DB.cases.length) h += `<div class="panel"><h3>Not sure where to start?</h3><p class="small">Your local <b>aging and disability resource center</b> gives free help figuring out which programs you may qualify for. Call the Eldercare Locator to find yours.</p>
+    <div class="btn-row"><a class="ghost" style="text-decoration:none;padding:8px 14px;border:1px solid var(--border);border-radius:8px" href="tel:18006771116">📞 1-800-677-1116</a><button class="ghost" onclick="starterPage()">Getting started checklist</button></div></div>`;
+  return h;
+}
+
+function renderCalendar() {
+  const base = ui.calMonth ? parseDate(ui.calMonth) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const y = base.getFullYear(), m = base.getMonth();
+  const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+  const byDay = {};
+  DB.reminders.forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
+  let g = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const s = isoDate(d);
+    if (i >= 35 && d.getMonth() !== m) break;
+    const items = (byDay[s] || []).filter(r => !r.done);
+    g += `<button class="cal-day ${d.getMonth() !== m ? 'other' : ''} ${s === today() ? 'today' : ''} ${s === ui.calSel ? 'sel' : ''}" onclick="calPick('${s}')">${d.getDate()}<span class="dots">${items.slice(0, 3).map(r => `<i class="${r.urgent || r.kind === 'deadline' ? 'u' : ''}"></i>`).join('')}</span></button>`;
+  }
+  const sel = (byDay[ui.calSel] || []).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  return `<div class="panel"><div class="cal-head"><button class="ghost" onclick="calMove(-1)" aria-label="Previous month">‹</button>
+    <h3 style="margin:0">${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3><button class="ghost" onclick="calMove(1)" aria-label="Next month">›</button></div>
+    <div class="cal-grid">${g}</div>
+    <div style="margin-top:12px"><div class="sec-head"><b class="small">${fmtDate(ui.calSel)}</b><button class="link" onclick="editReminder(null,{date:'${ui.calSel}'})">+ Add on this day</button></div>
+    ${sel.length ? sel.map(r => reminderItem(r)).join('') : '<div class="muted small">Nothing on this day.</div>'}</div></div>`;
+}
+function calMove(n) { const b = ui.calMonth ? parseDate(ui.calMonth) : new Date(new Date().getFullYear(), new Date().getMonth(), 1); b.setMonth(b.getMonth() + n); ui.calMonth = isoDate(b); render(); }
+function calPick(s) { ui.calSel = s; render(); }
+
+function setupModal() {
+  formModal({
+    title: 'Get set up',
+    intro: 'You can change these any time under More → Settings.',
+    fields: [
+      { k: 'name', label: 'Your first name (optional)', value: DB.settings.name },
+      { k: 'state', label: 'Your state', type: 'select', value: DB.settings.state, options: [['', 'Choose your state…']].concat(Object.entries(STATES)) }
+    ],
+    onSave: v => { DB.settings.name = v.name; DB.settings.state = v.state; DB.settings.setupDone = true; toast('All set'); }
+  });
+}
+
+// ================= WHAT JUST HAPPENED =================
+const SITUATIONS = [
+  ['diagnosed', '🩺', 'I was just diagnosed', 'A starter checklist: income, insurance, who to call first'],
+  ['denial', '✉️', 'I got a denial letter', 'Start the appeal countdown'],
+  ['docs', '📄', 'They want documents', 'Add the request and its deadline'],
+  ['appt', '📅', 'I have an interview or appointment', 'Reminder and a prep list'],
+  ['lostjob', '💼', 'I lost my job or insurance', 'COBRA, marketplace, disability and life insurance deadlines'],
+  ['notice', '🚨', 'I got a shutoff or eviction notice', 'Urgent: deadlines, legal aid, emergency help'],
+  ['stopped', '⛔', 'My benefits stopped or changed', 'Appeal fast to try to keep benefits'],
+  ['renew', '🔁', 'It\'s time to renew', 'Renewal reminder and paperwork']
+];
+function whatHappened() {
+  openModal(`<h2>What just happened?</h2><p class="muted small">Pick the closest one. The app sets reminders and opens the right steps.</p>
+    <div class="situations">${SITUATIONS.map(([k, i, t, d]) => `<button class="sit-btn" onclick="situation('${k}')"><span class="si">${i}</span><span><b>${t}</b><span class="sd">${d}</span></span></button>`).join('')}</div>
+    <div class="modal-actions"><button class="ghost" onclick="closeModal()">Close</button></div>`);
+}
+const ALL_APPEALABLE = ['ssdi', 'medicaid', 'medicare-appeal', 'priorauth', 'privdis', 'snap', 'tanf', 'sdi', 'ga', 'ihss', 'housing', 'vr', 'paratransit', 'marketplace'];
+function situation(k) {
+  if (k === 'diagnosed') { closeModal(); starterPage(); return; }
+  if (k === 'denial') return sitDenial();
+  if (k === 'docs') return formModal({
+    title: 'They want documents',
+    fields: [
+      { k: 'caseId', label: 'Which case is this for?', type: 'select', options: caseOptions(['ssdi', 'medicaid', 'snap', 'tanf', 'sdi', 'housing', 'ga', 'privdis']) },
+      { k: 'what', label: 'What do they want? (one per line)', type: 'textarea', req: true, ph: 'e.g.\nLast 30 days of pay stubs\nBank statement' },
+      { k: 'due', label: 'Due date (from the letter)', type: 'date', req: true },
+      { k: 'from', label: 'Who asked (optional)', ph: 'e.g. caseworker name' }
+    ],
+    onSave: v => {
+      const cid = resolveCase(v.caseId); const c = getCase(cid);
+      v.what.split('\n').map(s => s.trim()).filter(Boolean).forEach(name => {
+        const ex = DB.docs.find(d => d.name.toLowerCase() === name.toLowerCase());
+        if (ex) { ex.status = ex.status === 'have' ? 'have' : 'need'; ex.due = v.due; if (cid && !ex.caseIds.includes(cid)) ex.caseIds.push(cid); }
+        else DB.docs.push({ id: uid(), category: 'Requested', name, status: 'need', caseIds: cid ? [cid] : [], due: v.due, notes: v.from ? 'Requested by ' + v.from : '', files: [] });
+      });
+      addReminder({ title: 'Send requested documents' + (c ? ' – ' + caseTitle(c) : ''), date: addDays(v.due, -3) < today() ? v.due : addDays(v.due, -3), kind: 'deadline', caseId: cid, notes: 'Due ' + fmtDate(v.due) + ':\n' + v.what });
+      addReminder({ title: 'Documents due' + (c ? ' – ' + caseTitle(c) : ''), date: v.due, kind: 'deadline', caseId: cid, urgent: daysUntil(v.due) <= 7 });
+      if (c) DB.log.push({ id: uid(), caseId: cid, date: today(), who: v.from, stage: stageNames(c)[c.current] || '', text: 'Documents requested (due ' + fmtDate(v.due) + '): ' + v.what.replace(/\n/g, ', ') });
+      toast('Added to Documents with reminders');
+    }
+  });
+  if (k === 'appt') return formModal({
+    title: 'Interview or appointment',
+    fields: [
+      { k: 'caseId', label: 'Which case?', type: 'select', options: caseOptions(['ssdi', 'medicaid', 'snap', 'tanf', 'housing', 'ihss', 'vr'], true) },
+      { k: 'title', label: 'What is it?', req: true, ph: 'e.g. CalFresh phone interview' },
+      { type: 'html', html: '<div class="field-row">' }, { k: 'date', label: 'Date', type: 'date', req: true }, { k: 'time', label: 'Time', type: 'time' }, { type: 'html', html: '</div>' },
+      { k: 'where', label: 'Where / phone number / who will call', ph: 'e.g. They will call me' },
+      { type: 'html', html: `<div class="note-box small"><b>Before it:</b> have your ID, case number, recent letters, income and bills, and a list of your doctors and medications ready. Write down the name of the person you talk to. Afterwards, tap <b>Log a call</b> on the case.</div>` }
+    ],
+    onSave: v => {
+      const cid = resolveCase(v.caseId);
+      addReminder({ title: v.title, date: v.date, time: v.time, kind: 'appointment', caseId: cid, notes: v.where });
+      if (daysUntil(v.date) > 1) addReminder({ title: 'Get ready: ' + v.title, date: addDays(v.date, -1), kind: 'task', caseId: cid, notes: 'Gather ID, case number, letters, income, bills, doctors and medications list.' });
+      toast('Appointment saved');
+    }
+  });
+  if (k === 'lostjob') return formModal({
+    title: 'Lost your job or insurance',
+    intro: 'Losing job coverage starts several clocks at once. Enter the date your coverage ended and the app sets the key deadlines.',
+    fields: [
+      { k: 'date', label: 'Date coverage ended (or last day of work)', type: 'date', req: true, value: today() },
+      { k: 'cobra', label: 'Track COBRA (sign up within about 60 days of the notice)', type: 'checkbox', value: true },
+      { k: 'market', label: 'Track a marketplace plan (60-day window)', type: 'checkbox', value: true },
+      { k: 'life', label: 'Keep work life insurance (about 31 days to convert)', type: 'checkbox', value: true },
+      { k: 'dis', label: 'Ask about short- or long-term disability through work', type: 'checkbox', value: true },
+      { k: 'sdi', label: 'Check state disability insurance' + (stateInfo().sdi ? ' (' + stateInfo().sdi + ')' : ''), type: 'checkbox', value: ['CA', 'NY', 'NJ', 'RI', 'HI'].includes(DB.settings.state) }
+    ],
+    onSave: v => {
+      const d = v.date;
+      if (v.cobra) { const c = newCase('cobra'); addReminder({ title: 'COBRA: sign-up deadline (check your election notice for the exact date)', date: addDays(d, 60), kind: 'deadline', caseId: c.id }); }
+      if (v.market) { const c = newCase('marketplace'); addReminder({ title: 'Marketplace: last day of the special enrollment window', date: addDays(d, 60), kind: 'deadline', caseId: c.id }); }
+      if (v.life) { const c = newCase('life'); addReminder({ title: 'Convert or keep work life insurance', date: addDays(d, 31), kind: 'deadline', caseId: c.id, urgent: true }); }
+      if (v.dis) { const c = newCase('privdis'); addReminder({ title: 'Ask HR or the insurer about filing a disability claim', date: addDays(today(), 3), kind: 'task', caseId: c.id }); }
+      if (v.sdi) { const c = newCase('sdi'); addReminder({ title: 'File for state disability insurance' + (DB.settings.state === 'CA' ? ' (49-day window in California)' : ''), date: DB.settings.state === 'CA' ? addDays(d, 49) : addDays(today(), 7), kind: 'deadline', caseId: c.id, urgent: true }); }
+      toast('Cases and deadlines added');
+      setTimeout(() => show('cases'), 50);
+    }
+  });
+  if (k === 'notice') return formModal({
+    title: 'Shutoff or eviction notice',
+    intro: '<b>This is urgent.</b> Response deadlines can be only a few days. Contact free legal aid right away (lawhelp.org or call 211).',
+    fields: [
+      { k: 'type', label: 'What kind of notice?', type: 'select', options: [['utility', 'Utility shutoff notice'], ['tenant', 'Eviction notice']] },
+      { k: 'who', label: 'From whom', ph: 'e.g. utility company or landlord' },
+      { k: 'got', label: 'Date you received it', type: 'date', value: today() },
+      { k: 'due', label: 'Deadline on the notice', type: 'date', req: true },
+      { type: 'html', html: `<div class="note-box warn small"><b>Right away:</b><br>• Call legal aid or 211 for help.<br>• Utility: ask about a medical certificate (a doctor can certify a health need for power or heat), payment plans and crisis energy help (LIHEAP). Keep paying the amount you don't dispute.<br>• Eviction: don't ignore court papers; there may be only days to respond in writing.</div>` }
+    ],
+    onSave: v => {
+      const c = newCase(v.type, { title: (v.type === 'utility' ? 'Shutoff notice' : 'Eviction notice') + (v.who ? ' – ' + v.who : ''), urgent: true });
+      c.flags[v.type === 'tenant' ? 2 : 0] = 'action'; if (v.type === 'tenant') c.current = 2;
+      addReminder({ title: 'Respond to ' + (v.type === 'utility' ? 'shutoff' : 'eviction') + ' notice', date: v.due, kind: 'deadline', caseId: c.id, urgent: true });
+      addReminder({ title: 'Call legal aid / 211 about the notice', date: today(), kind: 'task', caseId: c.id, urgent: true });
+      DB.log.push({ id: uid(), caseId: c.id, date: v.got || today(), who: v.who, stage: stageNames(c)[c.current], text: 'Received ' + (v.type === 'utility' ? 'shutoff' : 'eviction') + ' notice. Deadline ' + fmtDate(v.due) + '.' });
+      toast('Urgent case created');
+      setTimeout(() => openCase(c.id), 50);
+    }
+  });
+  if (k === 'stopped') return formModal({
+    title: 'Benefits stopped or changed',
+    intro: 'Many programs keep paying during an appeal <b>only if you appeal quickly</b>, often within about 10 days of the notice. Check your letter for the exact dates.',
+    fields: [
+      { k: 'caseId', label: 'Which benefit?', type: 'select', options: caseOptions(ALL_APPEALABLE) },
+      { k: 'got', label: 'Date of the notice', type: 'date', value: today(), req: true },
+      { k: 'keep', label: 'Deadline to appeal and keep benefits (from the letter)', type: 'date', value: addDays(today(), 10) },
+      { k: 'appeal', label: 'Final appeal deadline (from the letter)', type: 'date' },
+      { k: 'what', label: 'What changed?', type: 'textarea', ph: 'e.g. Benefits ending March 1 because…' }
+    ],
+    onSave: v => {
+      const cid = resolveCase(v.caseId); const c = getCase(cid);
+      if (v.keep) addReminder({ title: 'Appeal to keep benefits during the appeal', date: v.keep, kind: 'deadline', caseId: cid, urgent: true });
+      if (v.appeal) addReminder({ title: 'Final appeal deadline', date: v.appeal, kind: 'deadline', caseId: cid, urgent: true });
+      if (c) { c.flags[c.current] = 'action'; DB.log.push({ id: uid(), caseId: cid, date: v.got, who: '', stage: stageNames(c)[c.current], text: 'Notice: benefits stopped or changed. ' + v.what }); }
+      toast('Deadlines added');
+      if (cid) setTimeout(() => openCase(cid), 50);
+    }
+  });
+  if (k === 'renew') return formModal({
+    title: 'Time to renew',
+    fields: [
+      { k: 'caseId', label: 'Which program?', type: 'select', options: caseOptions(['medicaid', 'snap', 'housing', 'countyhealth', 'marketplace', 'ihss', 'ga']) },
+      { k: 'due', label: 'Renewal due date', type: 'date', req: true },
+      { k: 'notes', label: 'What they need', type: 'textarea', ph: 'e.g. Renewal packet, proof of income' }
+    ],
+    onSave: v => {
+      const cid = resolveCase(v.caseId); const c = getCase(cid);
+      addReminder({ title: 'Renewal due' + (c ? ' – ' + caseTitle(c) : ''), date: v.due, kind: 'renewal', caseId: cid, notes: v.notes, urgent: daysUntil(v.due) <= 14 });
+      if (daysUntil(v.due) > 10) addReminder({ title: 'Start renewal paperwork' + (c ? ' – ' + caseTitle(c) : ''), date: addDays(v.due, -10), kind: 'task', caseId: cid, notes: v.notes });
+      toast('Renewal reminders added');
+    }
+  });
+}
+function suggestAppealDate() {
+  const cv = $('#f_caseId').value, got = $('#f_got').value;
+  const pid = cv.startsWith('new:') ? cv.slice(4) : (getCase(cv) || {}).program;
+  const p = prog(pid);
+  if (!p || !got) return;
+  $('#f_due').value = addDays(got, p.appealDays || 60);
+  $('#appeal-note').innerHTML = p.appealNote ? esc(p.appealNote) : 'Check the letter for the exact appeal deadline.';
+}
+function sitDenial() {
+  formModal({
+    title: 'I got a denial letter',
+    intro: 'Don\'t give up: many people are approved on appeal. Enter the date and the app starts the countdown.',
+    fields: [
+      { k: 'caseId', label: 'Which case or program?', type: 'select', options: caseOptions(ALL_APPEALABLE), onchange: 'suggestAppealDate()' },
+      { k: 'got', label: 'Date you received the letter', type: 'date', value: today(), req: true, onchange: 'suggestAppealDate()' },
+      { k: 'due', label: 'Appeal deadline (check the letter)', type: 'date', req: true, help: '<span id="appeal-note"></span>' },
+      { k: 'reason', label: 'Reason given (optional)', type: 'textarea' }
+    ],
+    onSave: v => {
+      const cid = resolveCase(v.caseId); const c = getCase(cid);
+      if (c) {
+        c.flags[c.current] = 'denied';
+        const names = stageNames(c);
+        DB.log.push({ id: uid(), caseId: cid, date: v.got, who: '', stage: names[c.current], text: 'Denial letter received. Appeal by ' + fmtDate(v.due) + '.' + (v.reason ? ' Reason: ' + v.reason : '') });
+        if (c.program === 'ssdi' && c.current < names.length - 1) { c.current++; c.flags[c.current] = 'action'; }
+      }
+      addReminder({ title: 'Appeal deadline' + (c ? ' – ' + caseTitle(c) : ''), date: v.due, kind: 'deadline', caseId: cid, urgent: true });
+      const prep = addDays(v.due, -14);
+      if (prep > today()) addReminder({ title: 'Prepare and send the appeal (don\'t wait for the last day)', date: prep, kind: 'task', caseId: cid });
+      toast('Appeal countdown started');
+      if (cid) setTimeout(() => openCase(cid), 50);
+    }
+  });
+  setTimeout(() => {
+    ['f_caseId', 'f_got'].forEach(i => $('#' + i).addEventListener('change', suggestAppealDate));
+    suggestAppealDate();
+  }, 0);
+}
+
+// Getting started checklist
+const STARTER = [
+  ['Write down your monthly income and bills', 'Agencies ask for these again and again.', "show('docs')", 'Documents'],
+  ['Check your health insurance', 'What you have now, and what happens if you stop working.', "openGuide('cobra')", 'COBRA guide'],
+  ['Ask your employer about disability insurance, medical leave and accommodations', 'Short- and long-term disability, family and medical leave, a changed schedule.', "openGuide('privdis')", 'Guide'],
+  ['Call your local aging and disability resource center', 'Free help finding programs you may qualify for. Eldercare Locator: 1-800-677-1116.', "openGuide('adrc')", 'Guide'],
+  ['Check state disability insurance', 'If your state has it, file quickly after you stop working.', "openGuide('sdi')", 'Guide'],
+  ['If you can\'t work for a year or more, look at Social Security disability', 'The earlier you apply, the better.', "openGuide('ssdi')", 'Guide'],
+  ['If money is tight, check Medicaid and food assistance', 'People with disabilities can often deduct medical costs.', "openGuide('medicaid')", 'Guide'],
+  ['Start gathering documents', 'ID, medical records, work history, letters.', "show('docs')", 'Documents'],
+  ['Log every call', 'Who you talked to, when, and what they said. It matters later.', "show('cases')", 'My Cases']
+];
+function starterPage() { ui.morePage = 'starter'; show('more'); }
+function toggleStarter(i) { DB.settings.starter[i] = !DB.settings.starter[i]; save(); render(); }
+
+// ================= MY CASES =================
+function renderCases() {
+  if (ui.caseId && getCase(ui.caseId)) return renderCase(getCase(ui.caseId));
+  let h = `<div class="sec-head"><h1 style="margin:0">My Cases</h1><button class="primary" onclick="startCase()">+ Start a case</button></div>
+    <p class="muted small" style="margin-top:6px">Organized by agency. Each case keeps its own steps, call log, contacts and documents.</p>`;
+  BRANCHES.forEach(b => {
+    const cs = DB.cases.filter(c => prog(c.program) && prog(c.program).branch === b.id);
+    const open = cs.filter(c => c.status !== 'closed');
+    h += `<details class="branch" ${open.length ? 'open' : ''}><summary><span class="bi">${b.icon}</span><span class="bt">${esc(branchLabel(b))}<div class="bc">${cs.length ? open.length + ' open' + (cs.length > open.length ? ', ' + (cs.length - open.length) + ' closed' : '') : esc(b.sub)}</div></span></summary><div class="branch-body">
+      ${cs.length ? cs.map(caseRow).join('') : '<div class="muted small" style="padding:4px 0 8px">No cases yet.</div>'}
+      <button class="link" onclick="startCase('${b.id}')">+ Start a case here</button></div></details>`;
+  });
+  return h;
+}
+function caseRow(c) {
+  const p = prog(c.program), names = stageNames(c);
+  const flag = c.flags[c.current];
+  const next = openReminders().find(r => r.caseId === c.id);
+  return `<div class="item clickable" onclick="openCase('${c.id}')"><div class="it-main"><div class="it-title">${esc(caseTitle(c))} ${c.urgent && c.status !== 'closed' ? '<span class="pill urgent">Urgent</span>' : ''}</div>
+    <div class="it-sub">${c.title ? esc(progLabel(p)) + ' · ' : ''}${c.status === 'closed' ? 'Closed' : 'Now: ' + esc(names[c.current] || '')}${next ? ' · Next: ' + fmtDate(next.date) : ''}</div></div>
+    <div>${c.status === 'closed' ? '<span class="pill closed">Closed</span>' : flag ? `<span class="pill ${flag}">${STAGE_FLAGS.find(f => f.id === flag).label}</span>` : ''}</div></div>`;
+}
+function startCase(branchId) {
+  const opts = [];
+  BRANCHES.filter(b => !branchId || b.id === branchId).forEach(b => { opts.push(['__group', branchLabel(b)]); PROGRAMS.filter(p => p.branch === b.id).forEach(p => opts.push([p.id, progLabel(p)])); });
+  formModal({
+    title: 'Start a case',
+    fields: [
+      { k: 'program', label: 'Program', type: 'select', options: opts },
+      { k: 'title', label: 'Name for this case (optional)', ph: 'e.g. My SSDI claim, SDG&E billing' },
+      { k: 'caseNumber', label: 'Case, claim or account number (optional)' },
+      { k: 'applied', label: 'Date applied or started (optional)', type: 'date' },
+      { k: 'current', label: 'Where are you now?', type: 'select', options: [], wrapId: 'cur-wrap' }
+    ],
+    onSave: v => { const c = newCase(v.program, { title: v.title, caseNumber: v.caseNumber, applied: v.applied, current: +v.current || 0 }); c.flags[c.current] = 'waiting'; setTimeout(() => openCase(c.id), 50); toast('Case started'); }
+  });
+  const fill = () => { const p = prog($('#f_program').value); $('#f_current').innerHTML = p.stages.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.n)}</option>`).join(''); };
+  $('#f_program').addEventListener('change', fill); fill();
+}
+
+function renderCase(c) {
+  const p = prog(c.program), b = branch(p.branch), names = stageNames(c);
+  const rem = DB.reminders.filter(r => r.caseId === c.id);
+  const next = rem.filter(r => !r.done).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const logs = DB.log.filter(l => l.caseId === c.id);
+  const lastContact = logs.map(l => l.date).sort().pop();
+  const contacts = DB.contacts.filter(x => x.caseId === c.id);
+  const docs = DB.docs.filter(d => d.caseIds.includes(c.id));
+  let h = `<button class="back-link" onclick="ui.caseId=null;render()">‹ My Cases</button>
+    <div class="panel ${c.urgent && c.status !== 'closed' ? 'urgent' : ''}"><div class="muted small">${b.icon} ${esc(branchLabel(b))}</div>
+    <h2 style="margin:2px 0 4px">${esc(caseTitle(c))}</h2>
+    ${c.title ? `<div class="muted small">${esc(progLabel(p))}</div>` : ''}
+    <div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap">${c.status === 'closed' ? '<span class="pill closed">Closed</span>' : '<span class="pill">Open</span>'}${c.urgent && c.status !== 'closed' ? '<span class="pill urgent">Urgent</span>' : ''}</div>
+    <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px">
+      ${c.caseNumber ? `<span class="muted">Case number</span><span>${esc(c.caseNumber)}</span>` : ''}
+      ${c.applied ? `<span class="muted">Applied</span><span>${fmtDate(c.applied)}</span>` : ''}
+      <span class="muted">Stage</span><span>${esc(names[c.current] || '')}</span>
+      <span class="muted">Next up</span><span>${next ? fmtDate(next.date) + ' – ' + esc(next.title) : 'None set'}</span>
+      <span class="muted">Last contact</span><span>${lastContact ? fmtDate(lastContact) : '—'}</span>
+    </div>
+    <div class="btn-row"><button class="primary" onclick="editLog(null,'${c.id}')">📞 Log a call</button><button class="ghost" onclick="editReminder(null,{caseId:'${c.id}'})">⏰ Reminder</button><button class="ghost" onclick="editCase('${c.id}')">Edit</button></div></div>`;
+  const tabs = [['steps', 'Steps'], ['log', 'Log (' + logs.length + ')'], ['contacts', 'Contacts (' + contacts.length + ')'], ['docs', 'Documents (' + docs.length + ')'], ['rem', 'Reminders (' + rem.filter(r => !r.done).length + ')']];
+  h += `<div class="seg">${tabs.map(([k, l]) => `<button class="${ui.caseTab === k ? 'active' : ''}" onclick="ui.caseTab='${k}';render()">${l}</button>`).join('')}</div>`;
+  h += '<div class="panel">';
+  if (ui.caseTab === 'steps') {
+    if (p.intro) h += `<p class="small muted">${esc(p.intro)}</p>`;
+    h += '<ol class="stages">' + p.stages.map((s, i) => {
+      const f = c.flags[i] || '';
+      const cls = i === c.current ? 'current' : (f === 'denied' ? 'denied' : (f === 'approved' || f === 'done' || i < c.current) ? 'done' : '');
+      const subs = s.subs && (i === c.current || s.subs.some((_, j) => c.subs[i + '-' + j])) ? `<div class="subs">${s.subs.map(([sn, sd], j) => `<label class="check-row"><input type="checkbox" onchange="toggleSub('${c.id}','${i}-${j}')" ${c.subs[i + '-' + j] ? 'checked' : ''}><span><b>${esc(sn)}</b>${sd ? ' – <span class="muted">' + esc(sd) + '</span>' : ''}</span></label>`).join('')}</div>` : (s.subs ? `<div class="muted small">${s.subs.length} steps</div>` : '');
+      return `<li class="stage ${cls}"><span class="dot">${cls === 'done' ? '✓' : cls === 'denied' ? '✕' : i + 1}</span>
+        <div class="st-name clickable" onclick="editStage('${c.id}',${i})">${esc(s.n)} ${i === c.current ? '<span class="pill">Now</span>' : ''} ${f ? `<span class="pill ${f}">${STAGE_FLAGS.find(x => x.id === f).label}</span>` : ''}</div>
+        ${s.d ? `<div class="st-desc">${esc(s.d)}</div>` : ''}${s.flag ? `<span class="flag">⚑ ${esc(s.flag)}</span>` : ''}${subs}</li>`;
+    }).join('') + '</ol><p class="muted small">Tap a stage to update its status or move the case to it.</p>';
+    if (p.appealDays && Object.values(c.flags).includes('denied')) h += `<div class="note-box warn small">${esc(p.appealNote || '')}<br><button class="link" onclick="situation('denial')">Start an appeal countdown</button></div>`;
+    if (p.id === 'medicaid' || p.id === 'paratransit') h += `<div class="note-box small">🚐 Medicaid also offers free rides to medical appointments. Ask your Medicaid plan how to book them.</div>`;
+    if (c.notes) h += `<div class="note-box small"><b>Notes:</b> ${esc(c.notes)}</div>`;
+  } else if (ui.caseTab === 'log') {
+    const stagesUsed = ['all'].concat(names);
+    h += `<div class="sec-head"><h3>Conversation log</h3><button class="link" onclick="editLog(null,'${c.id}')">+ Add entry</button></div>
+      <div class="seg">${stagesUsed.map(s => `<button class="${ui.logStage === s ? 'active' : ''}" onclick="ui.logStage=this.dataset.s;render()" data-s="${esc(s)}">${s === 'all' ? 'All' : esc(s)}</button>`).join('')}</div>`;
+    const shown = logs.filter(l => ui.logStage === 'all' || l.stage === ui.logStage).sort((a, b) => b.date.localeCompare(a.date));
+    h += shown.length ? shown.map(l => `<div class="item"><div class="it-main"><div class="it-title">${fmtDate(l.date)}${l.who ? ' · ' + esc(l.who) : ''}</div>
+      ${l.stage ? `<span class="pill" style="margin:2px 0 4px">${esc(l.stage)}</span>` : ''}<div class="small" style="white-space:pre-wrap">${esc(l.text)}</div>
+      ${l.promised ? `<div class="small" style="margin-top:4px"><b>Promised / requested:</b> ${esc(l.promised)}</div>` : ''}</div>
+      <div class="it-acts"><button class="link" title="Add follow-up" onclick="followUp('${l.id}')">⏰</button><button class="link" onclick="editLog('${l.id}')">Edit</button></div></div>`).join('') : '<div class="empty">No entries yet. After every call or visit, add who you talked to and what was said.</div>';
+  } else if (ui.caseTab === 'contacts') {
+    h += `<div class="sec-head"><h3>Contacts</h3><button class="link" onclick="editContact(null,'${c.id}')">+ Add contact</button></div>`;
+    h += contacts.length ? contacts.map(contactRow).join('') : '<div class="empty">No contacts yet. Add your caseworker, examiner or representative.</div>';
+  } else if (ui.caseTab === 'docs') {
+    h += `<div class="sec-head"><h3>Documents</h3><span><button class="link" onclick="attachDocs('${c.id}')">Attach from checklist</button><button class="link" onclick="editDoc(null,'${c.id}')">+ New</button></span></div>`;
+    h += docs.length ? docs.map(docRow).join('') : '<div class="empty">No documents attached yet.</div>';
+  } else {
+    h += `<div class="sec-head"><h3>Reminders</h3><button class="link" onclick="editReminder(null,{caseId:'${c.id}'})">+ Add</button></div>`;
+    const sorted = rem.sort((a, b) => (a.done - b.done) || a.date.localeCompare(b.date));
+    h += sorted.length ? sorted.map(r => reminderItem(r, false)).join('') : '<div class="empty">No reminders for this case.</div>';
+  }
+  return h + '</div>';
+}
+function toggleSub(cid, key) { const c = getCase(cid); c.subs[key] = !c.subs[key]; save(); }
+function editStage(cid, i) {
+  const c = getCase(cid), p = prog(c.program), s = p.stages[i];
+  formModal({
+    title: s.n,
+    intro: esc(s.d || ''),
+    fields: [
+      { k: 'flag', label: 'Status of this stage', type: 'select', value: c.flags[i] || '', options: STAGE_FLAGS.map(f => [f.id, f.label]) },
+      { k: 'current', label: 'This is where my case is now', type: 'checkbox', value: c.current === i }
+    ],
+    onSave: v => {
+      if (v.flag) c.flags[i] = v.flag; else delete c.flags[i];
+      if (v.current) c.current = i;
+      if (v.flag === 'denied' && p.appealDays) { save(); setTimeout(() => { if (confirm('Start the appeal countdown now?')) { situation('denial'); setTimeout(() => { $('#f_caseId').value = cid; suggestAppealDate(); }, 30); } }, 80); }
+    }
+  });
+}
+function editCase(cid) {
+  const c = getCase(cid), p = prog(c.program);
+  formModal({
+    title: 'Edit case',
+    fields: [
+      { k: 'title', label: 'Name for this case', value: c.title, ph: progLabel(p) },
+      { k: 'caseNumber', label: 'Case, claim or account number', value: c.caseNumber },
+      { k: 'applied', label: 'Date applied or started', type: 'date', value: c.applied },
+      { k: 'notes', label: 'Notes', type: 'textarea', value: c.notes },
+      { k: 'urgent', label: 'Mark as urgent', type: 'checkbox', value: c.urgent },
+      { k: 'closed', label: 'Case is closed (finished)', type: 'checkbox', value: c.status === 'closed' }
+    ],
+    onSave: v => { c.title = v.title; c.caseNumber = v.caseNumber; c.applied = v.applied; c.notes = v.notes; c.urgent = v.urgent; c.status = v.closed ? 'closed' : 'open'; },
+    onDelete: () => {
+      DB.cases = DB.cases.filter(x => x.id !== cid); DB.log = DB.log.filter(l => l.caseId !== cid);
+      DB.reminders = DB.reminders.filter(r => r.caseId !== cid);
+      DB.contacts.forEach(x => { if (x.caseId === cid) x.caseId = ''; });
+      DB.docs.forEach(d => d.caseIds = d.caseIds.filter(x => x !== cid));
+      ui.caseId = null;
+    }
+  });
+}
+
+// ---------- log ----------
+function editLog(id, cid) {
+  const l = id ? DB.log.find(x => x.id === id) : { caseId: cid, date: today() };
+  const c = getCase(l.caseId), names = stageNames(c);
+  const contactNames = DB.contacts.filter(x => x.caseId === c.id).map(x => x.name);
+  formModal({
+    title: id ? 'Edit log entry' : 'Log a call or visit',
+    fields: [
+      { type: 'html', html: '<div class="field-row">' },
+      { k: 'date', label: 'Date', type: 'date', value: l.date, req: true },
+      { k: 'stage', label: 'Stage', type: 'select', value: l.stage || names[c.current], options: names.map(n => [n, n]).concat([['General', 'General']]) },
+      { type: 'html', html: '</div>' },
+      { k: 'who', label: 'Who did you talk to?', value: l.who, ph: 'Name, title or department', help: contactNames.length ? 'Contacts on this case: ' + contactNames.map(esc).join(', ') : '' },
+      { k: 'text', label: 'What was discussed?', type: 'textarea', value: l.text, req: true },
+      { k: 'promised', label: 'Anything promised or requested?', type: 'textarea', value: l.promised, ph: 'e.g. She will mail the form; I need to send my bank statement by Friday' },
+      { k: 'fdate', label: 'Follow-up date (optional – creates a reminder)', type: 'date', value: '', help: id ? '' : 'Leave blank if there\'s nothing to follow up.' }
+    ],
+    onSave: v => {
+      const fdate = v.fdate; delete v.fdate;
+      let entry;
+      if (id) { Object.assign(l, v); entry = l; } else { entry = Object.assign({ id: uid(), caseId: cid }, v); DB.log.push(entry); }
+      if (fdate) addReminder({ title: 'Follow up: ' + (v.promised || v.text).slice(0, 60), date: fdate, kind: 'task', caseId: entry.caseId, logId: entry.id });
+      toast('Saved to the log');
+    },
+    onDelete: id ? () => { DB.log = DB.log.filter(x => x.id !== id); } : null
+  });
+}
+function followUp(logId) {
+  const l = DB.log.find(x => x.id === logId);
+  editReminder(null, { title: 'Follow up: ' + (l.promised || l.text).slice(0, 60), caseId: l.caseId, date: addDays(today(), 7), kind: 'task' });
+}
+
+// ---------- contacts ----------
+function contactRow(x) {
+  const c = x.caseId && getCase(x.caseId);
+  return `<div class="item"><div class="it-main clickable" onclick="editContact('${x.id}')"><div class="it-title">${esc(x.name)} ${x.role ? `<span class="pill">${esc(x.role)}</span>` : ''}</div>
+    <div class="it-sub">${[x.org, x.caseNumber ? '#' + x.caseNumber : '', ui.view !== 'cases' && c ? caseTitle(c) : ''].filter(Boolean).map(esc).join(' · ')}</div>
+    ${x.notes ? `<div class="it-sub">${esc(x.notes)}</div>` : ''}</div>
+    <div class="it-acts" style="flex-direction:column;align-items:flex-end">${x.phone ? `<a href="${telHref(x.phone)}">📞 ${esc(x.phone)}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" class="small">Email</a>` : ''}${x.website ? `<a href="${esc(x.website)}" target="_blank" rel="noopener" class="small">Website</a>` : ''}</div></div>`;
+}
+function editContact(id, cid) {
+  const x = id ? DB.contacts.find(y => y.id === id) : { caseId: cid || '' };
+  formModal({
+    title: id ? 'Edit contact' : 'Add a contact',
+    fields: [
+      { k: 'name', label: 'Name', value: x.name, req: true },
+      { k: 'role', label: 'Role', type: 'select', value: x.role || 'Caseworker', options: CONTACT_ROLES.map(r => [r, r]) },
+      { k: 'org', label: 'Office or organization', value: x.org, ph: 'e.g. Social Security, Oceanside office' },
+      { type: 'html', html: '<div class="field-row">' }, { k: 'phone', label: 'Phone', type: 'tel', value: x.phone }, { k: 'ext', label: 'Extension', value: x.ext }, { type: 'html', html: '</div>' },
+      { k: 'email', label: 'Email', type: 'email', value: x.email },
+      { k: 'website', label: 'Website', type: 'url', value: x.website, ph: 'https://' },
+      { k: 'caseNumber', label: 'Their case or reference number', value: x.caseNumber },
+      { k: 'caseId', label: 'Case', type: 'select', value: x.caseId || '', options: caseOptions(null, true) },
+      { k: 'notes', label: 'Notes', type: 'textarea', value: x.notes, ph: 'e.g. Best to call mornings' }
+    ],
+    onSave: v => { if (v.phone && v.ext) v.phone = v.phone; if (id) Object.assign(x, v); else DB.contacts.push(Object.assign({ id: uid() }, v)); toast('Contact saved'); },
+    onDelete: id ? () => { DB.contacts = DB.contacts.filter(y => y.id !== id); } : null
+  });
+}
+
+// ---------- documents ----------
+function docRow(d) {
+  const st = DOC_STATUSES.find(s => s[0] === d.status) || DOC_STATUSES[0];
+  const cs = d.caseIds.map(getCase).filter(Boolean);
+  return `<div class="item"><div class="it-main clickable" onclick="editDoc('${d.id}')"><div class="it-title">${esc(d.name)}</div>
+    <div class="it-sub">${[d.due && d.status !== 'sent' && d.status !== 'have' ? 'Due ' + fmtDate(d.due) : '', cs.map(caseTitle).join(', '), d.files && d.files.length ? '📎 ' + d.files.length : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <button class="pill ${d.status}" style="border:none;cursor:pointer;font-family:inherit" onclick="cycleDoc('${d.id}')" title="Tap to change">${st[1]}</button></div>`;
+}
+function cycleDoc(id) { const d = DB.docs.find(x => x.id === id); const i = DOC_STATUSES.findIndex(s => s[0] === d.status); d.status = DOC_STATUSES[(i + 1) % DOC_STATUSES.length][0]; save(); render(); }
+function renderDocs() {
+  const f = ui.docFilter;
+  let h = `<div class="sec-head"><h1 style="margin:0">Documents</h1><button class="primary" onclick="editDoc()">+ Add a document</button></div>
+    <p class="muted small" style="margin-top:6px">Papers agencies commonly ask for. Gather each once, then attach it to any case. Tap the status to change it.</p>
+    <div class="seg">${[['all', 'All']].concat(DOC_STATUSES).map(([k, l]) => `<button class="${f === k ? 'active' : ''}" onclick="ui.docFilter='${k}';render()">${l} (${k === 'all' ? DB.docs.length : DB.docs.filter(d => d.status === k).length})</button>`).join('')}</div>`;
+  const cats = [...new Set(['Requested'].concat(DOC_TEMPLATE.map(t => t[0])).concat(DB.docs.map(d => d.category)))];
+  cats.forEach(cat => {
+    const ds = DB.docs.filter(d => d.category === cat && (f === 'all' || d.status === f));
+    if (!ds.length && (f !== 'all' || cat === 'Requested')) return;
+    h += `<div class="panel"><div class="sec-head"><h3>${esc(cat)}</h3><button class="link" onclick="editDoc(null,null,'${esc(cat)}')">+ Add</button></div>
+      ${cat === 'Letters from agencies' && !ds.length ? '<div class="muted small">Save every notice, denial and decision here, with the date you received it.</div>' : ''}${ds.map(docRow).join('')}</div>`;
+  });
+  return h;
+}
+function editDoc(id, cid, cat) {
+  const d = id ? DB.docs.find(x => x.id === id) : { category: cat || 'Letters from agencies', status: 'have', caseIds: cid ? [cid] : [], files: [] };
+  const cats = [...new Set(['Requested'].concat(DOC_TEMPLATE.map(t => t[0])).concat(DB.docs.map(x => x.category)))];
+  formModal({
+    title: id ? 'Edit document' : 'Add a document',
+    fields: [
+      { k: 'name', label: 'Document', value: d.name, req: true, ph: 'e.g. Denial letter from Social Security' },
+      { k: 'category', label: 'Group', type: 'select', value: d.category, options: cats.map(c => [c, c]) },
+      { k: 'status', label: 'Status', type: 'select', value: d.status, options: DOC_STATUSES },
+      { k: 'due', label: 'Due date (if requested)', type: 'date', value: d.due },
+      { k: 'caseIds', label: 'Attached to cases', type: 'checks', value: d.caseIds, options: DB.cases.map(c => [c.id, caseTitle(c)]) },
+      { k: 'notes', label: 'Notes', type: 'textarea', value: d.notes, ph: 'e.g. Date received, where the original is kept' },
+      { type: 'html', html: id ? `<label>Copies (photos or PDFs, kept on this phone)</label><div id="file-list">${(d.files || []).map(f => `<div class="item"><span class="it-main small clickable" onclick="viewFile('${f.id}')">📎 ${esc(f.name)}</span><button type="button" class="link" onclick="removeFile('${d.id}','${f.id}')">Remove</button></div>`).join('') || '<div class="muted small">None yet</div>'}</div>
+        <label class="ghost" style="display:inline-block;margin-top:8px;cursor:pointer;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px">📷 Add photo or PDF<input type="file" accept="image/*,application/pdf" hidden onchange="addFile('${d.id}',this)"></label>` : '<p class="muted small">Save first, then you can add photos or PDFs of it.</p>' }
+    ],
+    onSave: v => { if (id) Object.assign(d, v); else DB.docs.push(Object.assign({ id: uid(), files: [] }, v)); toast('Document saved'); },
+    onDelete: id ? () => { (d.files || []).forEach(f => idbDel(f.id)); DB.docs = DB.docs.filter(x => x.id !== id); } : null
+  });
+}
+function attachDocs(cid) {
+  formModal({
+    title: 'Attach documents',
+    fields: [{ k: 'ids', label: 'Pick from your checklist', type: 'checks', value: DB.docs.filter(d => d.caseIds.includes(cid)).map(d => d.id), options: DB.docs.map(d => [d.id, d.name + ' (' + DOC_STATUSES.find(s => s[0] === d.status)[1] + ')']) }],
+    onSave: v => { DB.docs.forEach(d => { const on = v.ids.includes(d.id), has = d.caseIds.includes(cid); if (on && !has) d.caseIds.push(cid); if (!on && has) d.caseIds = d.caseIds.filter(x => x !== cid); }); }
+  });
+}
+
+// File storage (IndexedDB)
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('navigator-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbPut(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('files').objectStore('files').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbDel(k) { try { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').delete(k); } catch (e) {} }
+async function idbAll() { const db = await idb(); return new Promise(res => { const out = {}; const r = db.transaction('files').objectStore('files').openCursor(); r.onsuccess = () => { const cur = r.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); }; }); }
+async function addFile(did, input) {
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 15e6) { toast('That file is too big (over 15 MB)'); return; }
+  const fid = uid();
+  try { await idbPut(fid, file); } catch (e) { toast('Could not save the file'); return; }
+  const d = DB.docs.find(x => x.id === did); d.files = d.files || []; d.files.push({ id: fid, name: file.name, type: file.type, added: today() });
+  if (d.status === 'need') d.status = 'have';
+  save(); toast('Copy saved'); editDoc(did); render();
+}
+async function viewFile(fid) { const b = await idbGet(fid); if (!b) { toast('File not found'); return; } const u = URL.createObjectURL(b); window.open(u, '_blank'); }
+function removeFile(did, fid) { if (!confirm('Remove this copy?')) return; const d = DB.docs.find(x => x.id === did); d.files = d.files.filter(f => f.id !== fid); idbDel(fid); save(); editDoc(did); render(); }
+
+// ================= DIRECTORY =================
+function renderDir() {
+  const q = ui.dirQuery.toLowerCase();
+  const match = x => !q || [x.name, x.org, x.role, x.notes, x.phone].join(' ').toLowerCase().includes(q);
+  let h = `<div class="sec-head"><h1 style="margin:0">Directory</h1><button class="primary" onclick="editContact()">+ Add a contact</button></div>
+    <p class="muted small" style="margin-top:6px">Caseworkers, offices and legal aid in one place. Tap a number to call.</p>
+    <input type="search" placeholder="Search contacts" value="${esc(ui.dirQuery)}" oninput="ui.dirQuery=this.value;clearTimeout(window._dq);window._dq=setTimeout(()=>{render();const i=document.querySelector('#view-dir input[type=search]');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)" style="margin-bottom:14px">`;
+  const groups = {};
+  DB.contacts.filter(match).forEach(x => { const c = x.caseId && getCase(x.caseId); const g = c ? branchLabel(branch(prog(c.program).branch)) : 'General'; (groups[g] = groups[g] || []).push(x); });
+  const keys = Object.keys(groups);
+  h += keys.length ? keys.map(g => `<div class="panel"><h3>${esc(g)}</h3>${groups[g].sort((a, b) => a.name.localeCompare(b.name)).map(contactRow).join('')}</div>`).join('') : `<div class="panel"><div class="empty">${q ? 'No matches.' : 'No contacts yet. Add the people you deal with, like caseworkers and representatives.'}</div></div>`;
+  const st = STARTER_DIRECTORY.filter(match);
+  if (st.length) h += `<div class="panel"><h3>Helpful national numbers</h3>${st.map(x => `<div class="item"><div class="it-main"><div class="it-title">${esc(x.name)}</div>${x.note ? `<div class="it-sub">${esc(x.note)}</div>` : ''}</div>
+    <div class="it-acts" style="flex-direction:column;align-items:flex-end">${x.phone ? `<a href="${telHref(x.phone)}">📞 ${esc(x.phone)}</a>` : ''}${x.website ? `<a href="${x.website}" target="_blank" rel="noopener" class="small">Website</a>` : ''}</div></div>`).join('')}</div>`;
+  return h;
+}
+
+// ================= GUIDES =================
+function renderGuides() {
+  if (ui.guideId) return renderGuide(ui.guideId);
+  let h = `<h1>Guides</h1><p class="muted small">Step by step, for each program. Read before you start, or open a case to track it.</p>`;
+  if (!DB.settings.state) h += `<div class="note-box amber small">Pick your state under More → Settings to see local program names.</div>`;
+  BRANCHES.forEach(b => {
+    h += `<details class="branch"><summary><span class="bi">${b.icon}</span><span class="bt">${esc(branchLabel(b))}<div class="bc">${esc(b.sub)}</div></span></summary><div class="branch-body">
+      ${PROGRAMS.filter(p => p.branch === b.id).map(p => `<div class="item clickable" onclick="openGuide('${p.id}')"><div class="it-main"><div class="it-title">${esc(progLabel(p))}</div><div class="it-sub">${p.stages.length} stages</div></div><span class="muted">›</span></div>`).join('')}
+      ${EXTRA_GUIDES.filter(g => g.branch === b.id).map((g, i) => `<div class="item clickable" onclick="openGuide('x:${EXTRA_GUIDES.indexOf(g)}')"><div class="it-main"><div class="it-title">${esc(g.name)}</div><div class="it-sub">Information</div></div><span class="muted">›</span></div>`).join('')}
+    </div></details>`;
+  });
+  return h;
+}
+function stateNote(p) {
+  const s = DB.settings.state, si = stateInfo(), sn = STATES[s];
+  if (!s) return '';
+  if (p.id === 'medicaid') return `<div class="note-box small">In ${sn}, Medicaid is called <b>${esc(si.medicaid || sn + ' Medicaid')}</b>${si.medicaidAgency ? ', and you apply through ' + esc(si.medicaidAgency) : ''}. Check your state's official site for exact deadlines.</div>`;
+  if (p.id === 'snap' && si.snap) return `<div class="note-box small">In ${sn}, SNAP is called <b>${esc(si.snap)}</b>.</div>`;
+  if (p.id === 'sdi') return si.sdi ? `<div class="note-box small">${sn} has a program: <b>${esc(si.sdi)}</b>.</div>` : PAID_LEAVE_STATES.includes(s) ? `<div class="note-box amber small">${sn} doesn't have state disability insurance, but may have a paid medical leave program. Check your state's site.</div>` : `<div class="note-box amber small">${sn} doesn't appear to have a state disability insurance program. Private disability insurance through work may help instead.</div>`;
+  if (p.id === 'marketplace' && si.exchange) return `<div class="note-box small">In ${sn}, apply through <b>${esc(si.exchange)}</b>.</div>`;
+  if (p.id === 'utility' && si.puc) return `<div class="note-box small">Complaints in ${sn} go to the <b>${esc(si.puc)}</b>.</div>`;
+  if (p.id === 'ihss' && si.ihss) return `<div class="note-box small">In ${sn}: <b>${esc(si.ihss)}</b>.</div>`;
+  return '';
+}
+function renderGuide(id) {
+  let h = `<button class="back-link" onclick="ui.guideId=null;render()">‹ Guides</button>`;
+  if (id.startsWith('x:')) {
+    const g = EXTRA_GUIDES[+id.slice(2)];
+    return h + `<div class="panel"><h2>${esc(g.name)}</h2><p>${esc(g.text)}</p>${linksHTML(g.links)}</div>`;
+  }
+  const p = prog(id), b = branch(p.branch);
+  const mine = DB.cases.filter(c => c.program === id);
+  h += `<div class="panel guide-list"><div class="muted small">${b.icon} ${esc(branchLabel(b))}</div><h2>${esc(progLabel(p))}</h2>
+    ${p.intro ? `<p>${esc(p.intro)}</p>` : ''}${stateNote(p)}
+    <ol>${p.stages.map(s => `<li><b>${esc(s.n)}</b>${s.d ? ' – ' + esc(s.d) : ''}${s.flag ? ` <span class="flag">⚑ ${esc(s.flag)}</span>` : ''}
+      ${s.subs ? `<ol type="a">${s.subs.map(([sn, sd]) => `<li><b>${esc(sn)}</b>${sd ? ' – ' + esc(sd) : ''}</li>`).join('')}</ol>` : ''}</li>`).join('')}</ol>
+    ${p.appealNote ? `<div class="note-box amber small"><b>Appeal deadline:</b> ${esc(p.appealNote)}</div>` : ''}
+    ${p.extra ? `<div class="note-box small">${esc(p.extra)}</div>` : ''}
+    ${linksHTML(p.links)}
+    <div class="btn-row">${mine.length ? mine.map(c => `<button class="ghost" onclick="openCase('${c.id}')">Open: ${esc(caseTitle(c))}</button>`).join('') : ''}<button class="primary" onclick="quickStart('${id}')">Start a case for this</button></div></div>
+    <p class="muted small">General information, not legal advice. Rules change; check official sources and your letters for exact dates.</p>`;
+  return h;
+}
+function linksHTML(links) { return links && links.length ? `<div style="margin:10px 0">${links.map(([t, u]) => `<div><a href="${esc(u)}" ${u.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>${esc(t)}</a></div>`).join('')}</div>` : ''; }
+function quickStart(pid) { startCase(prog(pid).branch); $('#f_program').value = pid; $('#f_program').dispatchEvent(new Event('change')); }
+
+// ================= MORE =================
+function renderMore() {
+  const back = `<button class="back-link" onclick="ui.morePage=null;render()">‹ More</button>`;
+  const pg = ui.morePage;
+  if (pg === 'starter') {
+    const done = STARTER.filter((_, i) => DB.settings.starter[i]).length;
+    return back + `<div class="panel"><h2>Just diagnosed: getting started</h2><p class="small muted">Take these one at a time. You don't have to do them all today. ${done}/${STARTER.length} done.</p>
+      ${STARTER.map(([t, d, act, al], i) => `<div class="item"><input type="checkbox" style="margin-top:5px" ${DB.settings.starter[i] ? 'checked' : ''} onchange="toggleStarter(${i})"><div class="it-main"><div class="it-title" ${DB.settings.starter[i] ? 'style="text-decoration:line-through;opacity:.6"' : ''}>${esc(t)}</div><div class="it-sub">${esc(d)}</div></div><button class="link" onclick="ui.morePage=null;${act}">${esc(al)} ›</button></div>`).join('')}</div>`;
+  }
+  if (pg === 'notes') {
+    const notes = DB.notes.slice().sort((a, b) => b.date.localeCompare(a.date));
+    return back + `<div class="sec-head"><h1 style="margin:0">My Notes</h1><button class="primary" onclick="editNote()">+ Add a note</button></div><div class="panel" style="margin-top:12px">
+      ${notes.length ? notes.map(n => `<div class="item clickable" onclick="editNote('${n.id}')"><div class="it-main"><div class="it-title">${esc(n.title || 'Note')}</div><div class="it-sub">${fmtDate(n.date)}</div><div class="small" style="white-space:pre-wrap">${esc(n.text.slice(0, 220))}${n.text.length > 220 ? '…' : ''}</div></div></div>`).join('') : '<div class="empty">No notes yet.</div>'}</div>`;
+  }
+  if (pg === 'export') return back + renderExport();
+  if (pg === 'settings') {
+    const s = DB.settings;
+    return back + `<div class="panel"><h2>Settings</h2>
+      <label>Your name (shown on case file exports)</label><input value="${esc(s.name)}" onchange="DB.settings.name=this.value.trim();save()">
+      <label>Your state</label><select onchange="DB.settings.state=this.value;DB.settings.setupDone=true;save();toast('State saved')"><option value="">Choose…</option>${Object.entries(STATES).map(([k, v]) => `<option value="${k}" ${s.state === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <label>Appearance</label><select onchange="DB.settings.theme=this.value;save();applyTheme()">${[['auto', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, v]) => `<option value="${k}" ${s.theme === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <label>Alerts</label><p class="small" style="margin:0">When you open the app, it alerts you about anything due in the next 3 days. ${'Notification' in window ? 'Status: <b>' + (s.alerts && Notification.permission === 'granted' ? 'On' : 'Off') + '</b>' : 'This browser doesn\'t support alerts.'}</p>
+      ${'Notification' in window ? `<div class="btn-row"><button class="ghost" onclick="toggleAlerts()">${s.alerts && Notification.permission === 'granted' ? 'Turn alerts off' : 'Turn alerts on'}</button></div>` : ''}</div>
+      <div class="panel"><h3>🔒 PIN lock</h3><p class="small">Asks for a PIN when the app opens, and again after it has been in the background for 5 minutes.</p>
+      <p class="small"><b>${getPin() ? 'A PIN is set on this phone.' : 'No PIN set.'}</b></p>
+      <div class="btn-row"><button class="ghost" onclick="pinShow('create')">${getPin() ? 'Change PIN' : 'Set a PIN'}</button>${getPin() ? '<button class="ghost" onclick="pinShow(\'unlock\')">Lock now</button><button class="danger" onclick="pinRemove()">Remove PIN</button>' : ''}</div></div>`;
+  }
+  if (pg === 'backup') return back + `<div class="panel"><h2>Backup and restore</h2><p class="small">Everything stays on this phone. Make a backup now and then, and keep it somewhere safe (like Google Drive or email it to yourself). Backups are locked with a password you choose.</p>
+      <label>Password for the backup</label><input type="password" id="bk-pass" autocomplete="new-password">
+      <label class="check-row"><input type="checkbox" id="bk-files" checked> <span>Include photos and PDFs of documents (bigger file)</span></label>
+      <div class="btn-row"><button class="primary" onclick="makeBackup()">Make a backup</button></div>
+      <h3 style="margin-top:22px">Restore</h3><p class="small muted">Replaces everything in the app with the backup.</p>
+      <label class="ghost" style="display:inline-block;cursor:pointer;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px">Choose backup file<input type="file" accept=".navbackup,application/json,.json" hidden onchange="restoreBackup(this)"></label></div>`;
+  if (pg === 'about') return back + `<div class="panel"><h2>About Navigator</h2><p>Navigator helps people who are newly diagnosed, or dealing with disability, keep track of Social Security, Medicare, Medicaid, state and county programs, insurance and legal problems: every letter, call and deadline in one place.</p>
+      <h3>Your privacy</h3><p class="small">Everything you enter is stored only on this phone. Nothing is sent to any server. If you clear your browser data or lose your phone, your information is gone, so make backups.</p>
+      <h3>Not legal advice</h3><p class="small">The guides are general information about how these programs usually work. Rules and deadlines change and vary by state. Always check your letters and official sources, and contact legal aid for advice about your situation.</p>
+      <p class="small muted">Version 1.0</p></div>
+      <div class="panel"><h3>Erase everything</h3><p class="small">Deletes all cases, logs, contacts, documents and notes from this phone.</p><button class="danger" onclick="eraseAll()">Erase all data</button></div>`;
+  const items = [
+    ['export', '🖨️', 'Case file export', 'A printable file for legal aid, a representative or an agency'],
+    ['starter', '✅', 'Just diagnosed: getting started', 'A starter checklist'],
+    ['notes', '📝', 'My Notes', DB.notes.length + ' notes'],
+    ['settings', '⚙️', 'Settings', 'State, name, appearance, alerts, PIN lock'],
+    ['backup', '💾', 'Backup and restore', 'Password-protected'],
+    ['about', 'ℹ️', 'About and privacy', '']
+  ];
+  return `<h1>More</h1><div class="panel">${items.map(([k, i, t, d]) => `<div class="item clickable" onclick="ui.morePage='${k}';render();window.scrollTo(0,0)"><div class="it-main"><div class="it-title">${i} ${t}</div>${d ? `<div class="it-sub">${d}</div>` : ''}</div><span class="muted">›</span></div>`).join('')}</div>`;
+}
+function editNote(id) {
+  const n = id ? DB.notes.find(x => x.id === id) : { date: today() };
+  formModal({ title: id ? 'Edit note' : 'Add a note', fields: [{ k: 'title', label: 'Title', value: n.title }, { k: 'date', label: 'Date', type: 'date', value: n.date }, { k: 'text', label: 'Note', type: 'textarea', value: n.text, req: true }],
+    onSave: v => { if (id) Object.assign(n, v); else DB.notes.push(Object.assign({ id: uid() }, v)); }, onDelete: id ? () => { DB.notes = DB.notes.filter(x => x.id !== id); } : null });
+}
+function applyTheme() { const t = DB.settings.theme; if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; }
+function eraseAll() {
+  if (!confirm('Erase ALL your Navigator data from this phone? This can\'t be undone.')) return;
+  if (prompt('Type ERASE to confirm') !== 'ERASE') return;
+  indexedDB.deleteDatabase('navigator-files'); localStorage.removeItem(PIN_KEY); DB = freshDB(); save(); ui.morePage = null; show('home'); toast('Everything was erased');
+}
+
+// ---------- alerts ----------
+async function toggleAlerts() {
+  if (DB.settings.alerts && Notification.permission === 'granted') { DB.settings.alerts = false; save(); render(); return; }
+  const p = await Notification.requestPermission();
+  DB.settings.alerts = p === 'granted'; DB.settings.lastNotify = ''; save(); render();
+  toast(p === 'granted' ? 'Alerts are on' : 'Alerts were blocked. You can allow them in your browser settings.');
+  checkAlerts();
+}
+async function checkAlerts() {
+  if (!DB.settings.alerts || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (DB.settings.lastNotify === today()) return;
+  const due = openReminders().filter(r => daysUntil(r.date) <= 3);
+  if (!due.length) return;
+  const body = due.slice(0, 4).map(r => (daysUntil(r.date) < 0 ? 'Overdue: ' : daysUntil(r.date) === 0 ? 'Today: ' : fmtDate(r.date) + ': ') + r.title).join('\n');
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.showNotification('Navigator: ' + due.length + ' coming up', { body, icon: 'icon-192.png', tag: 'nav-due' });
+    else new Notification('Navigator: ' + due.length + ' coming up', { body, icon: 'icon-192.png' });
+    DB.settings.lastNotify = today(); save();
+  } catch (e) {}
+}
+
+// ---------- backup ----------
+const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function makeBackup() {
+  const pass = $('#bk-pass').value;
+  if (pass.length < 6) { toast('Use a password of at least 6 characters'); return; }
+  toast('Making backup…');
+  const payload = { app: 'navigator', made: new Date().toISOString(), data: DB, files: {} };
+  if ($('#bk-files').checked) {
+    const all = await idbAll();
+    for (const [k, blob] of Object.entries(all)) payload.files[k] = { type: blob.type, data: b64(await blob.arrayBuffer()) };
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pass, salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
+  const out = JSON.stringify({ navigatorBackup: 1, salt: b64(salt), iv: b64(iv), data: b64(ct) });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out], { type: 'application/json' }));
+  a.download = 'navigator-backup-' + today() + '.navbackup';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Backup saved to your Downloads');
+}
+async function restoreBackup(input) {
+  const file = input.files[0]; if (!file) return;
+  const pass = prompt('Enter the backup password'); if (!pass) return;
+  try {
+    const wrap = JSON.parse(await file.text());
+    const key = await deriveKey(pass, unb64(wrap.salt));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(wrap.iv) }, key, unb64(wrap.data));
+    const payload = JSON.parse(new TextDecoder().decode(pt));
+    if (payload.app !== 'navigator') throw new Error('not navigator');
+    if (!confirm('Replace everything in the app with this backup from ' + new Date(payload.made).toLocaleDateString() + '?')) return;
+    for (const [k, f] of Object.entries(payload.files || {})) await idbPut(k, new Blob([unb64(f.data)], { type: f.type }));
+    DB = payload.data; save(); applyTheme(); ui.morePage = null; show('home'); toast('Backup restored');
+  } catch (e) { toast('Could not open the backup. Check the password and the file.'); }
+}
+
+// ================= CASE FILE EXPORT =================
+function renderExport() {
+  const from = addDays(today(), -182);
+  return `<div class="panel"><h2>Case file export</h2><p class="small muted">Makes a printable file to hand to legal aid, a representative or an agency. On the print screen, choose <b>Save as PDF</b> to save or email it.</p>
+    <label>Which cases?</label>
+    ${DB.cases.length ? DB.cases.map(c => `<label class="check-row"><input type="checkbox" class="ex-case" value="${c.id}" checked> <span>${esc(caseTitle(c))}${c.status === 'closed' ? ' (closed)' : ''}</span></label>`).join('') : '<div class="muted small">No cases yet.</div>'}
+    <label>Date range</label>
+    <div class="seg"><button onclick="exRange(30)">Last 30 days</button><button onclick="exRange(182)">Last 6 months</button><button onclick="exRange(365)">Last year</button><button onclick="exRange(0)">Everything</button></div>
+    <div class="field-row"><div><label>From</label><input type="date" id="ex-from" value="${from}"></div><div><label>To</label><input type="date" id="ex-to" value="${today()}"></div></div>
+    <label>Include</label>
+    <label class="check-row"><input type="checkbox" id="ex-tl" checked> <span>Timeline of every log entry</span></label>
+    <label class="check-row"><input type="checkbox" id="ex-ct" checked> <span>Contacts</span></label>
+    <label class="check-row"><input type="checkbox" id="ex-dc" checked> <span>Documents list</span></label>
+    <label class="check-row"><input type="checkbox" id="ex-rm" checked> <span>Upcoming deadlines</span></label>
+    <div class="note-box amber small"><label class="check-row" style="margin:0"><input type="checkbox" id="ex-sens"> <span><b>Include sensitive numbers</b> (case numbers, and anything that looks like a Social Security number). If unchecked, they're hidden except the last 4 digits.</span></label></div>
+    <div class="btn-row"><button class="primary" onclick="doExport()" ${DB.cases.length ? '' : 'disabled'}>Make the file</button></div></div>`;
+}
+function exRange(n) { $('#ex-from').value = n ? addDays(today(), -n) : '1900-01-01'; $('#ex-to').value = today(); }
+function doExport() {
+  const ids = [...document.querySelectorAll('.ex-case:checked')].map(i => i.value);
+  if (!ids.length) { toast('Pick at least one case'); return; }
+  const from = $('#ex-from').value || '1900-01-01', to = $('#ex-to').value || '2999-12-31';
+  const sens = $('#ex-sens').checked;
+  if (sens && !confirm('This file will include full case numbers and any Social Security numbers in your notes. Only share it with people you trust. Continue?')) return;
+  const mask = s => { s = String(s || ''); if (sens) return s; return s.replace(/\b\d{3}-?\d{2}-?(\d{4})\b/g, '•••-••-$1'); };
+  const maskNum = s => !s ? '' : sens ? s : (s.length > 4 ? '•'.repeat(Math.min(s.length - 4, 6)) + s.slice(-4) : s);
+  const E = s => esc(mask(s));
+  let h = `<h1>Case file${DB.settings.name ? ' – ' + esc(DB.settings.name) : ''}</h1>
+    <div>Prepared ${fmtDate(today())} · Covers ${from <= '1900-01-02' ? 'all dates' : fmtDate(from) + ' to ' + fmtDate(to)}${DB.settings.state ? ' · ' + esc(STATES[DB.settings.state]) : ''}</div>`;
+  h += '<h2>Summary</h2><table><tr><th>Case</th><th>Agency</th><th>Number</th><th>Stage and status</th><th>Next deadline</th></tr>';
+  ids.forEach(id => { const c = getCase(id), p = prog(c.program), f = c.flags[c.current]; const nx = openReminders().find(r => r.caseId === id);
+    h += `<tr><td>${E(caseTitle(c))}</td><td>${esc(branchLabel(branch(p.branch)))}</td><td>${esc(maskNum(c.caseNumber))}</td><td>${esc(stageNames(c)[c.current] || '')}${f ? ' – ' + STAGE_FLAGS.find(x => x.id === f).label : ''}${c.status === 'closed' ? ' (closed)' : ''}</td><td>${nx ? fmtDate(nx.date) + ': ' + E(nx.title) : '—'}</td></tr>`; });
+  h += '</table>';
+  ids.forEach(id => {
+    const c = getCase(id), p = prog(c.program);
+    h += `<div class="case-block"><h2>${E(caseTitle(c))}</h2><div>${esc(progLabel(p))}${c.caseNumber ? ' · Case number ' + esc(maskNum(c.caseNumber)) : ''}${c.applied ? ' · Applied ' + fmtDate(c.applied) : ''}</div>`;
+    h += '<h3>Stages</h3><table><tr><th>#</th><th>Stage</th><th>Status</th></tr>' + p.stages.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.n)}${i === c.current ? ' (current)' : ''}</td><td>${c.flags[i] ? STAGE_FLAGS.find(x => x.id === c.flags[i]).label : ''}</td></tr>`).join('') + '</table>';
+    if (c.notes) h += `<p><b>Notes:</b> ${E(c.notes)}</p>`;
+    if ($('#ex-tl').checked) {
+      const logs = DB.log.filter(l => l.caseId === id && l.date >= from && l.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+      h += '<h3>Timeline</h3>' + (logs.length ? '<table><tr><th>Date</th><th>Who</th><th>Stage</th><th>What happened</th></tr>' + logs.map(l => `<tr><td>${fmtDate(l.date)}</td><td>${E(l.who)}</td><td>${esc(l.stage)}</td><td>${E(l.text)}${l.promised ? '<br><i>Promised/requested:</i> ' + E(l.promised) : ''}</td></tr>`).join('') + '</table>' : '<p>No log entries in this date range.</p>');
+    }
+    if ($('#ex-ct').checked) { const cs = DB.contacts.filter(x => x.caseId === id);
+      if (cs.length) h += '<h3>Contacts</h3><table><tr><th>Name</th><th>Role</th><th>Office</th><th>Phone / email</th><th>Ref. number</th></tr>' + cs.map(x => `<tr><td>${E(x.name)}</td><td>${esc(x.role)}</td><td>${E(x.org)}</td><td>${esc(x.phone || '')}${x.ext ? ' x' + esc(x.ext) : ''}${x.email ? '<br>' + esc(x.email) : ''}</td><td>${esc(maskNum(x.caseNumber))}</td></tr>`).join('') + '</table>'; }
+    if ($('#ex-dc').checked) { const ds = DB.docs.filter(d => d.caseIds.includes(id));
+      if (ds.length) h += '<h3>Documents</h3><table><tr><th>Document</th><th>Status</th><th>Due</th><th>Notes</th></tr>' + ds.map(d => `<tr><td>${E(d.name)}</td><td>${DOC_STATUSES.find(s => s[0] === d.status)[1]}</td><td>${fmtDate(d.due)}</td><td>${E(d.notes)}${d.files && d.files.length ? '<br>' + d.files.length + ' copy/copies on file' : ''}</td></tr>`).join('') + '</table>'; }
+    if ($('#ex-rm').checked) { const rs = openReminders().filter(r => r.caseId === id);
+      if (rs.length) h += '<h3>Upcoming deadlines and tasks</h3><table><tr><th>Date</th><th>What</th></tr>' + rs.map(r => `<tr><td>${fmtDate(r.date)}${r.time ? ' ' + fmtTime(r.time) : ''}</td><td>${E(r.title)}</td></tr>`).join('') + '</table>'; }
+    h += '</div>';
+  });
+  $('#print-area').innerHTML = h;
+  setTimeout(() => window.print(), 50);
+}
+
+// ================= SEARCH =================
+$('#search-btn').addEventListener('click', () => {
+  openModal(`<h2>Search</h2><input type="search" id="sq" placeholder="Search cases, log, contacts, documents, guides…" oninput="doSearch(this.value)"><div id="sres" style="margin-top:10px"></div><div class="modal-actions"><button class="ghost" onclick="closeModal()">Close</button></div>`);
+  setTimeout(() => $('#sq').focus(), 30);
+});
+function doSearch(q) {
+  q = q.trim().toLowerCase(); const out = [];
+  if (q.length < 2) { $('#sres').innerHTML = ''; return; }
+  const has = (...a) => a.join(' ').toLowerCase().includes(q);
+  DB.cases.forEach(c => { if (has(caseTitle(c), c.caseNumber, c.notes, progLabel(prog(c.program)))) out.push(['Case', caseTitle(c), `closeModal();openCase('${c.id}')`]); });
+  DB.log.forEach(l => { if (has(l.who, l.text, l.promised)) { const c = getCase(l.caseId); out.push(['Log · ' + fmtDate(l.date), (l.who ? l.who + ': ' : '') + l.text.slice(0, 90), `closeModal();openCase('${l.caseId}','log')`]); } });
+  DB.contacts.forEach(x => { if (has(x.name, x.org, x.role, x.phone, x.notes)) out.push(['Contact', x.name + (x.org ? ' – ' + x.org : ''), `closeModal();editContact('${x.id}')`]); });
+  DB.docs.forEach(d => { if (has(d.name, d.notes, d.category)) out.push(['Document', d.name, `closeModal();editDoc('${d.id}')`]); });
+  DB.reminders.forEach(r => { if (has(r.title, r.notes)) out.push(['Reminder · ' + fmtDate(r.date), r.title, `closeModal();editReminder('${r.id}')`]); });
+  DB.notes.forEach(n => { if (has(n.title, n.text)) out.push(['Note', n.title || n.text.slice(0, 60), `closeModal();ui.morePage='notes';show('more');editNote('${n.id}')`]); });
+  PROGRAMS.forEach(p => { if (has(progLabel(p), p.intro, p.stages.map(s => s.n + ' ' + s.d + ' ' + (s.subs || []).flat().join(' ')).join(' '))) out.push(['Guide', progLabel(p), `closeModal();openGuide('${p.id}')`]); });
+  $('#sres').innerHTML = out.length ? out.slice(0, 40).map(([k, t, a]) => `<div class="search-hit" onclick="${a}"><div class="kind">${esc(k)}</div><div>${esc(t)}</div></div>`).join('') : '<div class="empty">No matches.</div>';
+}
+
+
+// ================= PIN LOCK =================
+// Stored separately from the app data, so backups never carry the PIN.
+const PIN_KEY = 'navigator-pin-v1';
+const AUTO_LOCK_MS = 5 * 60 * 1000;
+const getPin = () => { try { return JSON.parse(localStorage.getItem(PIN_KEY)); } catch (e) { return null; } };
+async function hashPin(pin, salt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+  return b64(buf);
+}
+let pinMode = 'unlock', pinFails = 0, pinWaitUntil = 0, hiddenAt = 0;
+function pinShow(mode) {
+  pinMode = mode;
+  const create = mode === 'create';
+  $('#lock-title').textContent = create ? (getPin() ? 'Set a new PIN' : 'Create a PIN') : 'Enter PIN';
+  $('#lock-subtitle').textContent = create ? 'Choose a 4 to 8 digit PIN for this phone.' : 'This app is locked on this device.';
+  $('#lock-pin2').hidden = !create; $('#lock-cancel').hidden = !create; $('#lock-forgot').hidden = create;
+  $('#lock-submit').textContent = create ? 'Save PIN' : 'Unlock';
+  $('#lock-pin').value = ''; $('#lock-pin2').value = ''; $('#lock-error').textContent = '';
+  if (!create) closeModal();
+  $('#lock-overlay').hidden = false; document.body.classList.add('locked');
+  setTimeout(() => $('#lock-pin').focus(), 60);
+}
+function pinHide() { $('#lock-overlay').hidden = true; document.body.classList.remove('locked'); }
+async function pinSubmit() {
+  const pin = $('#lock-pin').value.trim(), err = $('#lock-error');
+  if (pinMode === 'create') {
+    if (!/^\d{4,8}$/.test(pin)) { err.textContent = 'PIN must be 4 to 8 digits.'; return; }
+    if (pin !== $('#lock-pin2').value.trim()) { err.textContent = "PINs don't match."; return; }
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash: await hashPin(pin, salt) }));
+    pinHide(); render(); toast('PIN saved. Don\'t forget it!');
+    return;
+  }
+  const wait = Math.ceil((pinWaitUntil - Date.now()) / 1000);
+  if (wait > 0) { err.textContent = 'Too many tries. Wait ' + wait + ' seconds.'; return; }
+  const rec = getPin();
+  if (!rec || await hashPin(pin, rec.salt) === rec.hash) { pinFails = 0; pinHide(); render(); checkAlerts(); return; }
+  pinFails++;
+  if (pinFails >= 5) { pinWaitUntil = Date.now() + 30000; pinFails = 0; err.textContent = 'Too many tries. Wait 30 seconds.'; }
+  else err.textContent = 'Incorrect PIN.';
+  $('#lock-pin').value = ''; $('#lock-pin').focus();
+}
+function pinRemove() {
+  if (!confirm('Remove the PIN? The app will open without a lock screen on this phone.')) return;
+  localStorage.removeItem(PIN_KEY); render(); toast('PIN removed');
+}
+$('#lock-submit').addEventListener('click', pinSubmit);
+['#lock-pin', '#lock-pin2'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') pinSubmit(); }));
+$('#lock-cancel').addEventListener('click', pinHide);
+$('#lock-forgot').addEventListener('click', () => {
+  if (!confirm('This erases ALL Navigator data on this phone (cases, logs, contacts, documents, everything) so it can be opened fresh. If you have a backup, you can restore it afterwards. This can\'t be undone. Continue?')) return;
+  if (prompt('Type ERASE to confirm') !== 'ERASE') return;
+  localStorage.removeItem(PIN_KEY); localStorage.removeItem(STORE_KEY); indexedDB.deleteDatabase('navigator-files'); location.reload();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (getPin() && $('#lock-overlay').hidden && hiddenAt && Date.now() - hiddenAt > AUTO_LOCK_MS) pinShow('unlock');
+});
+
+// ================= START =================
+applyTheme();
+const startView = new URLSearchParams(location.search).get('view');
+show(['home', 'cases', 'docs', 'dir', 'guides', 'more'].includes(startView) ? startView : 'home');
+if (getPin()) pinShow('unlock');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => { if (!getPin()) checkAlerts(); }).catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#lock-overlay').hidden) { checkAlerts(); if ($('#modal-overlay').hidden) render(); } });
+
+</script>
+</body>
+</html>

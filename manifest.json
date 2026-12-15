@@ -1,0 +1,14 @@
+{
+  "name": "Navigator",
+  "short_name": "Navigator",
+  "description": "Keep track of Social Security, Medicare, Medicaid, state and county programs, insurance and legal issues. Your records stay on your phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#2b5d8a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
