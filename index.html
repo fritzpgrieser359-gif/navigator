@@ -175,6 +175,7 @@
   .lock-box { max-width: 360px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 26px; text-align: center; }
   .pin-input { text-align: center; font-size: 1.4rem; letter-spacing: 0.35em; margin-bottom: 10px; }
   body.locked { overflow: hidden; }
+  .letter-text { width: 100%; min-height: 50vh; font-family: Georgia, serif; font-size: 0.95rem; line-height: 1.45; }
   #print-area { display: none; }
   @media print {
     body > *:not(#print-area) { display: none !important; }
@@ -185,6 +186,7 @@
     #print-area table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
     #print-area th, #print-area td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
     #print-area th { background: #eee; }
+    #print-area .letter { white-space: pre-wrap; font-size: 12pt; line-height: 1.45; }
     #print-area .case-block { page-break-before: always; }
     #print-area .case-block:first-of-type { page-break-before: auto; }
   }
@@ -600,6 +602,18 @@ const EXTRA_GUIDES = [
   { branch: 'ssa', name: 'Ticket to Work', text: 'A free Social Security program for people on disability who want to try working. You use your Ticket with your state\'s vocational rehab agency or an approved employment network. Track it as a step inside a Vocational rehabilitation case (State agencies).', links: [['choosework.ssa.gov', 'https://choosework.ssa.gov'], ['Ticket to Work Help Line: 1-866-968-7842', 'tel:18669687842']] }
 ];
 
+// Letter templates (fill-in-the-blank letters people can print, save as PDF or email)
+const LETTERS = [
+  { id: 'appeal', icon: '⚖️', name: 'Appeal a denial', desc: 'Ask the agency or insurer to look at a decision again.',
+    tips: ['Send it before the appeal deadline on your letter. Late appeals are often refused.', 'Say plainly that you are appealing and which decision (the date on the notice).', 'Give your reasons in a few sentences: what they got wrong, or what they did not consider.', 'List any new medical records or documents you are sending with it.', 'Social Security usually also wants its own appeal form or the online appeal. Send this letter with it, not instead of it.', 'If you get benefits now, ask for them to continue during the appeal, and send it quickly (often within 10 days).'] },
+  { id: 'extension', icon: '⏳', name: 'Ask for more time', desc: 'Ask for an extension on a deadline before it passes.',
+    tips: ['Ask before the deadline, not after.', 'Say what is due, when it is due, and the new date you are asking for.', 'Give a short, honest reason (for example: waiting on records from a doctor, a hospital stay, an illness).', 'Call too, and write down who you spoke to. Keep a copy of the letter.'] },
+  { id: 'docs', icon: '📎', name: 'Answer a request for documents', desc: 'A cover letter for the documents they asked for.',
+    tips: ['Put your name and case number on every page you send.', 'List every document you are sending so there is a record.', 'If something is still missing, say what it is and when you expect it.', 'Send copies, never originals, and keep a copy of everything.', 'Get proof you sent it: a fax confirmation, certified mail, or a receipt from the office.'] },
+  { id: 'file', icon: '🗂️', name: 'Ask for a copy of your file', desc: 'Request your complete case file and records.',
+    tips: ['You generally have the right to see your own file, especially before a hearing or appeal.', 'Ask for everything: notices, medical records they have, exam reports, and notes.', 'Say how you want it (paper, CD or electronic) and where to send it.', 'For Social Security, a representative can usually get the electronic file faster.'] }
+];
+
 const DOC_TEMPLATE = [
   ['Identity', ['Photo ID', 'Social Security card', 'Birth certificate', 'Proof of citizenship or residency status']],
   ['Address', ['Lease, mortgage statement or utility bill']],
@@ -661,7 +675,7 @@ const telHref = p => 'tel:' + String(p).replace(/[^0-9+]/g, '');
 function freshDB() {
   const docs = [];
   DOC_TEMPLATE.forEach(([cat, items]) => items.forEach(name => docs.push({ id: uid(), category: cat, name, status: 'need', caseIds: [], due: '', notes: '', files: [] })));
-  return { v: 1, settings: { state: '', name: '', theme: 'auto', alerts: false, lastNotify: '', starter: {}, setupDone: false }, cases: [], log: [], contacts: [], docs, reminders: [], notes: [] };
+  return { v: 1, settings: { state: '', name: '', theme: 'auto', alerts: false, lastNotify: '', starter: {}, setupDone: false, letterAddress: '', letterPhone: '' }, cases: [], log: [], contacts: [], docs, reminders: [], notes: [] };
 }
 let DB;
 try { DB = JSON.parse(localStorage.getItem(STORE_KEY)) || freshDB(); } catch (e) { DB = freshDB(); }
@@ -1128,7 +1142,7 @@ function renderCase(c) {
       <span class="muted">Next up</span><span>${next ? fmtDate(next.date) + ' – ' + esc(next.title) : 'None set'}</span>
       <span class="muted">Last contact</span><span>${lastContact ? fmtDate(lastContact) : '—'}</span>
     </div>
-    <div class="btn-row"><button class="primary" onclick="editLog(null,'${c.id}')">📞 Log a call</button><button class="ghost" onclick="editReminder(null,{caseId:'${c.id}'})">⏰ Reminder</button><button class="ghost" onclick="editCase('${c.id}')">Edit</button></div></div>`;
+    <div class="btn-row"><button class="primary" onclick="editLog(null,'${c.id}')">📞 Log a call</button><button class="ghost" onclick="editReminder(null,{caseId:'${c.id}'})">⏰ Reminder</button><button class="ghost" onclick="pickLetter('${c.id}')">✉️ Letter</button><button class="ghost" onclick="editCase('${c.id}')">Edit</button></div></div>`;
   const tabs = [['steps', 'Steps'], ['log', 'Log (' + logs.length + ')'], ['contacts', 'Contacts (' + contacts.length + ')'], ['docs', 'Documents (' + docs.length + ')'], ['rem', 'Reminders (' + rem.filter(r => !r.done).length + ')']];
   h += `<div class="seg">${tabs.map(([k, l]) => `<button class="${ui.caseTab === k ? 'active' : ''}" onclick="ui.caseTab='${k}';render()">${l}</button>`).join('')}</div>`;
   h += '<div class="panel">';
@@ -1357,6 +1371,7 @@ function renderGuides() {
   if (ui.guideId) return renderGuide(ui.guideId);
   let h = `<h1>Guides</h1><p class="muted small">Step by step, for each program. Read before you start, or open a case to track it.</p>`;
   if (!DB.settings.state) h += `<div class="note-box amber small">Pick your state under More → Settings to see local program names.</div>`;
+  h += `<div class="item clickable panel" style="margin-bottom:10px;padding:14px 16px;align-items:center" onclick="openGuide('letters')"><span style="font-size:1.4rem">✉️</span><div class="it-main"><div class="it-title">Letter templates</div><div class="it-sub">Appeal a denial, ask for more time, answer a document request, ask for your file</div></div><span class="muted">›</span></div>`;
   BRANCHES.forEach(b => {
     h += `<details class="branch"><summary><span class="bi">${b.icon}</span><span class="bt">${esc(branchLabel(b))}<div class="bc">${esc(b.sub)}</div></span></summary><div class="branch-body">
       ${PROGRAMS.filter(p => p.branch === b.id).map(p => `<div class="item clickable" onclick="openGuide('${p.id}')"><div class="it-main"><div class="it-title">${esc(progLabel(p))}</div><div class="it-sub">${p.stages.length} stages</div></div><span class="muted">›</span></div>`).join('')}
@@ -1377,6 +1392,7 @@ function stateNote(p) {
   return '';
 }
 function renderGuide(id) {
+  if (id === 'letters') return renderLetterGuides();
   let h = `<button class="back-link" onclick="ui.guideId=null;render()">‹ Guides</button>`;
   if (id.startsWith('x:')) {
     const g = EXTRA_GUIDES[+id.slice(2)];
@@ -1396,6 +1412,153 @@ function renderGuide(id) {
   return h;
 }
 function linksHTML(links) { return links && links.length ? `<div style="margin:10px 0">${links.map(([t, u]) => `<div><a href="${esc(u)}" ${u.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>${esc(t)}</a></div>`).join('')}</div>` : ''; }
+// ================= LETTERS =================
+function letterAgency(c) {
+  if (!c) return '';
+  const p = prog(c.program), b = branch(p.branch);
+  const contact = DB.contacts.find(x => x.caseId === c.id && x.org);
+  return contact ? contact.org : branchLabel(b);
+}
+function appealAsk(c) {
+  if (!c) return 'that this decision be reviewed again';
+  const p = prog(c.program);
+  if (p.branch === 'ssa') {
+    const n = (stageNames(c)[c.current] || '').toLowerCase();
+    if (n.includes('reconsideration')) return 'a hearing before an administrative law judge';
+    if (n.includes('hearing')) return 'review by the Appeals Council';
+    if (n.includes('appeals council')) return 'further review of this decision';
+    return 'reconsideration of this decision';
+  }
+  if (['medicaid', 'state', 'county'].includes(p.branch)) return 'a fair hearing';
+  if (p.branch === 'insurance') return 'an internal appeal and full review of this decision';
+  if (p.branch === 'medicare') return 'a redetermination of this decision';
+  return 'that this decision be reviewed again';
+}
+function pickLetter(cid) {
+  openModal(`<h2>Write a letter</h2><p class="muted small">Pick one. Your name, case number and agency are filled in for you, and you can change anything before printing.</p>
+    ${LETTERS.map(l => `<div class="item clickable" onclick="closeModal();writeLetter('${l.id}','${cid || ''}')"><div class="it-main"><div class="it-title">${l.icon} ${esc(l.name)}</div><div class="it-sub">${esc(l.desc)}</div></div><span class="muted">›</span></div>`).join('')}
+    <div class="modal-actions"><button class="ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+function writeLetter(lid, cid) {
+  const L = LETTERS.find(x => x.id === lid), c = cid ? getCase(cid) : null, s = DB.settings;
+  const contacts = c ? DB.contacts.filter(x => x.caseId === c.id) : [];
+  const fields = [
+    { type: 'html', html: `<div class="note-box small"><b>Tips:</b><ul style="margin:6px 0 0;padding-left:18px">${L.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` },
+    { k: 'caseId', label: 'Case', type: 'select', value: cid || '', options: caseOptions(null, true), onchange: `closeModal();writeLetter('${lid}',this.value)` },
+    { k: 'name', label: 'Your name', value: s.name, req: true },
+    { k: 'address', label: 'Your mailing address', type: 'textarea', value: s.letterAddress, ph: 'Street\nCity, State ZIP' },
+    { type: 'html', html: '<div class="field-row">' }, { k: 'phone', label: 'Your phone', type: 'tel', value: s.letterPhone }, { k: 'caseNumber', label: 'Case or claim number', value: c ? c.caseNumber : '' }, { type: 'html', html: '</div>' },
+    { k: 'remember', label: 'Remember my address and phone for next time', type: 'checkbox', value: true }
+  ];
+  if (contacts.length) fields.push({ k: 'toContact', label: 'Send to', type: 'select', value: '', options: [['', '— Type it below —']].concat(contacts.map(x => [x.id, x.name + (x.org ? ' – ' + x.org : '')])) });
+  fields.push({ k: 'agency', label: contacts.length ? 'Or agency / office' : 'Send to (agency or office)', value: letterAgency(c), ph: 'e.g. Social Security Administration' });
+  fields.push({ k: 'toAddress', label: 'Their address (optional)', type: 'textarea', value: '', ph: 'From the letter you got' });
+  if (lid === 'appeal') fields.push(
+    { k: 'noticeDate', label: 'Date on the denial notice', type: 'date', req: true },
+    { k: 'ask', label: 'What you are asking for', value: appealAsk(c) },
+    { k: 'reason', label: 'Why you disagree', type: 'textarea', req: true, ph: 'e.g. My doctors say I cannot work. The decision did not consider my records from…' },
+    { k: 'evidence', label: 'Documents you are sending (one per line)', type: 'textarea', ph: 'Letter from Dr. …\nHospital records from …' },
+    { k: 'keep', label: 'Ask to keep my benefits during the appeal', type: 'checkbox', value: false });
+  if (lid === 'extension') fields.push(
+    { k: 'what', label: 'What is due', req: true, ph: 'e.g. Medical records you asked for' },
+    { type: 'html', html: '<div class="field-row">' }, { k: 'due', label: 'Current deadline', type: 'date', req: true }, { k: 'newDate', label: 'New date you need', type: 'date' }, { type: 'html', html: '</div>' },
+    { k: 'reason', label: 'Why you need more time', type: 'textarea', req: true, ph: 'e.g. I am waiting for records from my doctor. I was in the hospital from…' });
+  if (lid === 'docs') fields.push(
+    { k: 'reqDate', label: 'Date on their request letter', type: 'date' },
+    { k: 'sending', label: 'Documents you are sending (one per line)', type: 'textarea', req: true, value: c ? DB.docs.filter(d => d.caseIds.includes(c.id) && ['have', 'sent'].includes(d.status)).map(d => d.name).join('\n') : '' },
+    { k: 'missing', label: 'Anything still missing, and when you expect it', type: 'textarea', ph: 'e.g. Bank statement for May – expected by June 20' });
+  if (lid === 'file') fields.push(
+    { k: 'why', label: 'Reason (optional)', value: '', ph: 'e.g. To prepare for my hearing' },
+    { k: 'format', label: 'How you want it', type: 'select', value: 'paper', options: [['paper', 'Paper copies by mail'], ['electronic', 'Electronic copy (CD or download)'], ['either', 'Either is fine']] });
+  formModal({ title: L.icon + ' ' + L.name, fields, saveLabel: 'Make the letter', onSave: v => {
+    if (v.remember) { DB.settings.letterAddress = v.address; DB.settings.letterPhone = v.phone; if (!DB.settings.name) DB.settings.name = v.name; save(); }
+    const to = v.toContact ? DB.contacts.find(x => x.id === v.toContact) : null;
+    v.toName = to ? to.name : ''; v.toEmail = to ? to.email || '' : '';
+    if (to && !v.agency) v.agency = to.org || '';
+    letterPreview(lid, v.caseId, v, buildLetter(lid, v, v.caseId ? getCase(v.caseId) : null));
+    return true;
+  } });
+}
+function buildLetter(lid, v, c) {
+  const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const re = c ? progLabel(prog(c.program)) : '';
+  let t = [v.name, ...lines(v.address), v.phone].filter(Boolean).join('\n') + '\n\n' + fmtDate(today()) + '\n\n';
+  t += [v.toName, v.agency, ...lines(v.toAddress)].filter(Boolean).join('\n') + '\n\n';
+  const subj = { appeal: 'Request for appeal', extension: 'Request for more time', docs: 'Documents you requested', file: 'Request for a copy of my file' }[lid];
+  t += 'Re: ' + subj + (re ? ' – ' + re : '') + '\nName: ' + v.name + (v.caseNumber ? '\nCase/claim number: ' + v.caseNumber : '') + '\n\n';
+  t += 'Dear ' + (v.toName || 'Sir or Madam') + ',\n\n';
+  if (lid === 'appeal') {
+    t += `I am writing to appeal the decision in your notice dated ${fmtDate(v.noticeDate)}. I disagree with this decision, and I am asking for ${v.ask || 'a review'}.\n\n`;
+    t += `I disagree because: ${v.reason}\n\n`;
+    const ev = lines(v.evidence);
+    if (ev.length) t += 'I am sending the following documents to support my appeal:\n' + ev.map(x => '- ' + x).join('\n') + '\n\n';
+    if (v.keep) t += 'I currently receive benefits. Please continue my benefits while this appeal is decided.\n\n';
+    t += 'Please let me know if you need anything else from me, and please send me written confirmation that you received this appeal.\n\n';
+  }
+  if (lid === 'extension') {
+    t += `I am writing to ask for more time to provide ${v.what}, which is currently due on ${fmtDate(v.due)}.\n\n`;
+    t += `I need more time because: ${v.reason}\n\n`;
+    t += (v.newDate ? `I am asking for an extension until ${fmtDate(v.newDate)}.` : 'I am asking for a reasonable extension.') + ' I want to keep my case open and will send what is needed as soon as I can.\n\n';
+    t += 'Please confirm in writing whether this extension is approved.\n\n';
+  }
+  if (lid === 'docs') {
+    t += `I am responding to your request${v.reqDate ? ' dated ' + fmtDate(v.reqDate) : ''} for documents. Enclosed are copies of:\n`;
+    t += lines(v.sending).map(x => '- ' + x).join('\n') + '\n\n';
+    const m = lines(v.missing);
+    if (m.length) t += 'The following are not ready yet. I will send them as soon as I have them:\n' + m.map(x => '- ' + x).join('\n') + '\n\n';
+    t += 'Please let me know if anything else is needed, and please confirm that you received these documents.\n\n';
+  }
+  if (lid === 'file') {
+    t += `I am requesting a complete copy of my file${v.why ? ' ' + v.why : ''}. This includes all notices and decisions, medical records and exam reports, forms I submitted, and any notes or evaluations in my file.\n\n`;
+    t += { paper: 'Please mail paper copies to the address above.', electronic: 'Please send an electronic copy (CD or download).', either: 'Paper or electronic copies are fine.' }[v.format] + '\n\n';
+    t += 'Please let me know if there is a form I need to fill out or a fee, and when I can expect to receive the file.\n\n';
+  }
+  t += 'Thank you,\n\n\n' + v.name + '\n';
+  return t;
+}
+function letterPreview(lid, cid, v, text) {
+  const L = LETTERS.find(x => x.id === lid);
+  window._letter = { lid, cid, v, logged: false };
+  openModal(`<h2>${L.icon} ${esc(L.name)}</h2><p class="muted small">Read it over and change anything you like. Then print it, save it as a PDF, copy it or email it.</p>
+    <textarea id="letter-text" class="letter-text">${esc(text)}</textarea>
+    <div class="modal-actions"><button class="primary" onclick="letterPrint()">🖨️ Print / Save PDF</button><button class="ghost" onclick="letterCopy()">Copy</button>
+    <button class="ghost" onclick="letterEmail()">Email</button><button class="ghost" onclick="closeModal()">Close</button></div>`);
+}
+function letterLog(how) {
+  const x = window._letter; if (!x || x.logged || !x.cid) return;
+  const c = getCase(x.cid); if (!c) return;
+  const L = LETTERS.find(y => y.id === x.lid);
+  DB.log.push({ id: uid(), caseId: c.id, date: today(), who: [x.v.toName, x.v.agency].filter(Boolean).join(', '), stage: stageNames(c)[c.current] || '', text: 'Letter written: ' + L.name + ' (' + how + ').' });
+  x.logged = true; save(); toast('Saved to the case log'); render();
+}
+function letterPrint() {
+  const t = $('#letter-text').value;
+  $('#print-area').innerHTML = `<div class="letter">${esc(t)}</div>`;
+  letterLog('printed or saved as PDF');
+  setTimeout(() => window.print(), 50);
+}
+async function letterCopy() {
+  const t = $('#letter-text').value;
+  try { await navigator.clipboard.writeText(t); toast('Copied'); } catch (e) { $('#letter-text').select(); document.execCommand('copy'); toast('Copied'); }
+  letterLog('copied');
+}
+function letterEmail() {
+  const t = $('#letter-text').value, x = window._letter || {};
+  const L = LETTERS.find(y => y.id === x.lid) || { name: 'Letter' };
+  const subj = L.name + (x.v && x.v.caseNumber ? ' – ' + x.v.caseNumber : '') + (x.v && x.v.name ? ' – ' + x.v.name : '');
+  letterLog('emailed');
+  location.href = 'mailto:' + encodeURIComponent((x.v && x.v.toEmail) || '') + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(t);
+}
+function renderLetterGuides() {
+  let h = `<button class="back-link" onclick="ui.guideId=null;render()">‹ Guides</button><div class="panel guide-list"><h2>✉️ Letter templates</h2>
+    <p>Ready-made letters, so you don't have to work out what to write. Start one here, or from inside a case so your details fill in for you.</p></div>`;
+  LETTERS.forEach(l => {
+    h += `<div class="panel"><h3>${l.icon} ${esc(l.name)}</h3><p class="small muted">${esc(l.desc)}</p>
+      <ul class="small" style="padding-left:18px;margin:6px 0 10px">${l.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="btn-row"><button class="primary" onclick="writeLetter('${l.id}','')">Write this letter</button></div></div>`;
+  });
+  return h + `<p class="muted small">General information, not legal advice. Check your letters for exact deadlines, and contact legal aid for help with your situation.</p>`;
+}
 function quickStart(pid) { startCase(prog(pid).branch); $('#f_program').value = pid; $('#f_program').dispatchEvent(new Event('change')); }
 
 // ================= MORE =================
